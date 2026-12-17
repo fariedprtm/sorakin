@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SorakIN. — Satu Klik, Seisi Kelas Bersorak</title>
+  <meta name="description" content="Buat soal Kurikulum Merdeka dalam 1 detik, mainkan 9 gim proyektor dan arena HP murid tanpa install aplikasi. Untuk guru TK, SD, SMP, dan SMA Indonesia." />
+  <meta name="theme-color" content="#FAF7F2" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0A0B0D" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SorakIN." />
+
+  <!-- OpenGraph & Social Share Preview (WhatsApp Grup Guru · Threads · X) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="id_ID" />
+  <meta property="og:site_name" content="SorakIN." />
+  <meta property="og:title" content="SorakIN. — Satu Klik, Seisi Kelas Bersorak" />
+  <meta property="og:description" content="Buat soal Kurikulum Merdeka dalam 1 detik, mainkan 9 gim proyektor &amp; arena HP murid tanpa install aplikasi. Gratis langsung pakai." />
+  <meta property="og:image" content="./assets/og-sorakin.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="SorakIN. — Satu Klik, Seisi Kelas Bersorak" />
+  <meta name="twitter:description" content="9 gim proyektor + arena HP murid tanpa install aplikasi. Cetak PDF tanpa kunci, Acak Soal, &amp; rekap nilai instan." />
+  <meta name="twitter:image" content="./assets/og-sorakin.png" />
+
+  <!-- PWA Manifest & Brand Icons -->
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Signature 50% Merah SD / 40% Biru SMP / 10% Abu SMA School Hairline -->
+  <div class="school-bar no-print fixed top-0 inset-x-0 z-50">
+    <div class="b-red"></div>
+    <div class="b-blue"></div>
+    <div class="b-gray"></div>
+  </div>
+
+  <canvas id="confettiCanvas" class="hidden"></canvas>
+  <canvas id="fxOverlayCanvas" class="hidden fixed inset-0 z-[110] pointer-events-none"></canvas>
+  <div id="printOverlay" class="hidden fixed inset-0 z-[90] bg-white overflow-y-auto"></div>
+  <div id="sorakToast" class="hidden no-print fixed top-16 left-1/2 -translate-x-1/2 z-[95] px-4 py-2.5 rounded-2xl bg-[#131722] text-white text-xs font-bold shadow-xl whitespace-nowrap"></div>
+
+  <!-- Dedicated Intimate Cinema Theater Top Control Bar (Only Visible Inside Active Full-Screen Game Room!) -->
+  <div id="cinemaBar" class="hidden no-print fixed top-0 inset-x-0 z-[80] px-4 sm:px-6 h-[52px] flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button type="button" onclick="exitCinemaRoom()" class="px-3 py-1.5 rounded-xl bg-white/90 border border-[#E7E1D6] hover:border-[#D62828] text-slate-800 text-xs font-extrabold cursor-pointer shrink-0 transition">
+        ← Keluar Arena
+      </button>
+      <div class="min-w-0 hidden sm:block">
+        <div id="cinemaTitle" class="font-display text-xs sm:text-sm font-extrabold text-slate-900 truncate leading-tight">Arena Kelas</div>
+        <div id="cinemaSub" class="text-[10px] font-semibold text-slate-500 truncate leading-tight">Mode Bioskop Fokus</div>
+      </div>
+      <button type="button" id="cinemaRoomPill" onclick="copyCinemaRoomCode()" class="hidden px-2.5 py-1 rounded-xl bg-[#FAF7F2] border border-[#E7E1D6] hover:border-[#1D4ED8] text-[11px] font-extrabold text-slate-800 tabular-nums cursor-pointer shrink-0">
+        Room 482 910
+      </button>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0 relative">
+      <span id="cinemaTimerBadge" class="hidden px-2.5 py-1 rounded-xl bg-[#D62828] text-white font-display text-xs font-extrabold tabular-nums">00:30</span>
+
+      <!-- Compact Efek & Timer Popover (Zero Clutter Until Clicked!) -->
+      <div class="relative">
+        <button type="button" onclick="toggleCinemaPopover('cinemaFxMenu')" class="px-2.5 py-1.5 rounded-xl bg-white/90 border border-[#E7E1D6] hover:border-[#1D4ED8] text-[11px] font-extrabold text-slate-700 cursor-pointer">
+          Efek &amp; Timer ▾
+        </button>
+        <div id="cinemaFxMenu" class="hidden cinema-popover absolute right-0 mt-2 w-60 rounded-2xl p-2.5 z-50 space-y-2 anim-in">
+          <div class="text-[10px] font-extrabold text-slate-500 px-1">Efek Suasana Kelas</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" onclick="triggerClassHype('applause'); closeCinemaPopovers()" class="px-2.5 py-2 rounded-xl bg-[#FAF7F2] hover:bg-emerald-50 border border-[#E7E1D6] text-[11px] font-extrabold text-slate-800 text-left cursor-pointer">👏 Tepuk Tangan</button>
+            <button type="button" onclick="triggerClassHype('drumroll'); closeCinemaPopovers()" class="px-2.5 py-2 rounded-xl bg-[#FAF7F2] hover:bg-amber-50 border border-[#E7E1D6] text-[11px] font-extrabold text-slate-800 text-left cursor-pointer">🥁 Drumroll</button>
+            <button type="button" onclick="triggerClassHype('bell'); closeCinemaPopovers()" class="px-2.5 py-2 rounded-xl bg-[#FAF7F2] hover:bg-blue-50 border border-[#E7E1D6] text-[11px] font-extrabold text-slate-800 text-left cursor-pointer">🔔 Bel Kelas</button>
+            <button type="button" onclick="triggerClassHype('confetti'); closeCinemaPopovers()" class="px-2.5 py-2 rounded-xl bg-[#FAF7F2] hover:bg-rose-50 border border-[#E7E1D6] text-[11px] font-extrabold text-slate-800 text-left cursor-pointer">🎉 Konfeti</button>
+          </div>
+          <div class="pt-1.5 border-t border-[#E7E1D6] flex items-center justify-between gap-1.5">
+            <button type="button" onclick="startClassQuickTimer(30); closeCinemaPopovers()" class="flex-1 py-1.5 rounded-xl bg-[#FAF7F2] border border-[#E7E1D6] text-[11px] font-extrabold text-slate-700 cursor-pointer">⏱ 30d</button>
+            <button type="button" onclick="startClassQuickTimer(60); closeCinemaPopovers()" class="flex-1 py-1.5 rounded-xl bg-[#FAF7F2] border border-[#E7E1D6] text-[11px] font-extrabold text-slate-700 cursor-pointer">⏱ 60d</button>
+            <button type="button" onclick="stopClassQuickTimer(); closeCinemaPopovers()" class="px-2.5 py-1.5 rounded-xl bg-slate-200 text-[11px] font-extrabold text-slate-700 cursor-pointer">Stop</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Switch Game Inside Cinema -->
+      <div class="relative">
+        <button type="button" onclick="toggleCinemaPopover('cinemaGameMenu')" class="px-2.5 py-1.5 rounded-xl bg-white/90 border border-[#E7E1D6] hover:border-[#1D4ED8] text-[11px] font-extrabold text-slate-700 cursor-pointer">
+          Ganti Gim ▾
+        </button>
+        <div id="cinemaGameMenu" class="hidden cinema-popover absolute right-0 mt-2 w-60 max-h-80 overflow-y-auto rounded-2xl p-2 z-50 space-y-1 anim-in"></div>
+      </div>
+
+      <button type="button" id="cinemaMuteBtn" onclick="toggleClassSound()" class="w-8 h-8 rounded-xl bg-white/90 border border-[#E7E1D6] flex items-center justify-center text-xs cursor-pointer" title="Bisukan / Nyalakan Suara">🔊</button>
+    </div>
+  </div>
+
+  <!-- Real Standalone Student HP Route (?join=SRK-XXX) -->
+  <div id="standaloneStudentWrap" class="hidden min-h-screen flex items-center justify-center p-4 pt-8">
+    <div id="standaloneStudentStage" class="w-full max-w-md"></div>
+  </div>
+
+  <!-- ==================== UNIFIED TOP BAR (CLASSY 2-TONE WORDMARK: INK + SLATE + RED DOT) ==================== -->
+  <header id="topBar" class="no-print sticky top-1 z-40 bg-[#FAF7F2]/92 backdrop-blur-md border-b border-[#E7E1D6]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
+
+      <!-- Classy Typographic Wordmark: Sorak (Abu SMA) + IN (Merah SD) + . (Hitam / Putih di Dark Mode) -->
+      <button type="button" onclick="switchTab('buat')" class="flex flex-col items-start cursor-pointer text-left shrink-0">
+        <div class="font-display text-2xl sm:text-[26px] font-extrabold leading-none tracking-tight">
+          <span class="logo-sorak text-[#64748B]">Sorak</span><span class="logo-in text-[#D62828]">IN</span><span class="logo-dot text-[#131722]">.</span>
+        </div>
+        <div class="text-[10px] font-bold text-slate-500 mt-0.5 hidden sm:block">Soal Kelas Interaktif Indonesia</div>
+      </button>
+
+      <!-- Desktop Horizontal Segmented Navigation with Smooth Gliding Spring Pill! -->
+      <nav id="desktopNavWrap" class="hidden lg:flex relative items-center gap-1 bg-white border border-[#E7E1D6] p-1 rounded-2xl shadow-xs">
+        <div id="desktopNavPill" style="opacity:0"></div>
+        <button type="button" id="dnav-buat" onclick="switchTab('buat')" class="relative z-10 px-4 py-2 rounded-xl text-xs font-extrabold text-white dark-active-nav cursor-pointer transition-colors">Buat Kuis</button>
+        <button type="button" id="dnav-kelas" onclick="switchTab('kelas')" class="relative z-10 px-4 py-2 rounded-xl text-xs font-extrabold text-slate-600 hover:text-slate-900 cursor-pointer transition-colors">Ruang Kelas</button>
+        <button type="button" id="dnav-arsip" onclick="switchTab('arsip')" class="relative z-10 px-4 py-2 rounded-xl text-xs font-extrabold text-slate-600 hover:text-slate-900 cursor-pointer transition-colors">Arsip</button>
+        <button type="button" id="dnav-akun" onclick="switchTab('akun')" class="relative z-10 px-4 py-2 rounded-xl text-xs font-extrabold text-slate-600 hover:text-slate-900 cursor-pointer transition-colors">Akun</button>
+      </nav>
+
+      <!-- Right CTA + Tactile Dark/Light Mode Toggle (AturJadwal-inspired Craft!) -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="headerPlanBtn" onclick="handleHeaderPlanClick()" class="btn-tactile px-3.5 py-2 rounded-xl bg-[#D62828] hover:bg-[#A61B1B] text-white text-xs font-extrabold cursor-pointer whitespace-nowrap">
+          Mulai Pro · Rp 14.999
+        </button>
+        <button type="button" id="themeToggleBtn" onclick="toggleTheme(event)" aria-label="Ganti Mode Gelap atau Terang" title="Ganti Mode Gelap / Terang" class="btn-tactile w-9 h-9 rounded-xl bg-white border border-[#E7E1D6] flex items-center justify-center text-slate-700 hover:text-[#1D4ED8] cursor-pointer shrink-0">
+          <svg id="themeIconMoon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+          <svg id="themeIconSun" class="w-4 h-4 hidden text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== RESPONSIVE MAIN WORKSPACE ==================== -->
+  <main id="mainWrap" class="no-print flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-24 lg:pb-12">
+
+    <!-- ==================== TAB 1: BUAT KUIS ==================== -->
+    <section id="view-buat" class="space-y-6">
+
+      <!-- Sunlit Editorial Hero + Full-Width Interactive Dot-Matrix Indonesian School Diorama -->
+      <div class="hero-shell module-card relative overflow-hidden bg-gradient-to-b from-white via-[#FFFDF9] to-[#F7F0E4]">
+        <div class="pointer-events-none absolute -top-20 left-1/4 w-72 h-72 rounded-full bg-[#D62828]/[0.05] blur-3xl"></div>
+        <div class="pointer-events-none absolute -top-12 right-1/4 w-72 h-72 rounded-full bg-[#1D4ED8]/[0.05] blur-3xl"></div>
+
+        <!-- Clean Editorial Header (Pure Apple Breathing Room — Zero Segmented Clutter!) -->
+        <div class="relative px-6 pt-6 pb-4 sm:px-9 sm:pt-8 sm:pb-4">
+          <div class="max-w-2xl">
+            <h1 class="font-display text-3xl sm:text-[46px] font-extrabold text-[#131722] leading-[1.06] tracking-tight mb-2.5">
+              Satu Klik, Seisi Kelas
+              <span class="relative inline-block text-[#D62828]">
+                Bersorak
+                <svg class="absolute -bottom-1.5 left-0 w-full h-2.5 text-[#D62828]/80" viewBox="0 0 180 12" fill="none" preserveAspectRatio="none">
+                  <path d="M2 9.5C42 3 128 2 178 8.5" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+                </svg>
+              </span><span class="text-[#131722]">.</span>
+            </h1>
+            <p class="text-sm sm:text-[15px] text-slate-600 leading-relaxed max-w-xl">
+              Ubah materi pelajaran jadi <b>5–30 soal interaktif</b> dalam hitungan detik — langsung main lewat HP murid dengan rekap otomatis atau duel tim seru di proyektor kelas.
+            </p>
+          </div>
+        </div>
+
+        <!-- Apple-Style Seamless Functional Spotlight Bar (Type ANY Topic + Auto-Mapel -> Instant 30 HOTS Quiz!) -->
+        <div class="relative px-6 pb-3.5 sm:px-9">
+          <form id="heroSpotlightForm" onsubmit="handleHeroSpotlightSubmit(event)" class="p-1.5 rounded-2xl bg-white/95 border border-[#E5DFD3] shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 focus-within:border-[#1D4ED8] transition">
+            <div class="flex items-center gap-1 px-1 shrink-0">
+              <button type="button" data-spot-j="TK / PAUD" onclick="setHeroSpotlightJenjang('TK / PAUD')" class="spot-j-btn px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-slate-500 hover:text-slate-900 cursor-pointer transition">TK</button>
+              <button type="button" data-spot-j="SD (Kelas 1–6)" onclick="setHeroSpotlightJenjang('SD (Kelas 1–6)')" class="spot-j-btn px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-[#131722] text-white cursor-pointer transition">SD</button>
+              <button type="button" data-spot-j="SMP (Kelas 7–9)" onclick="setHeroSpotlightJenjang('SMP (Kelas 7–9)')" class="spot-j-btn px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-slate-500 hover:text-slate-900 cursor-pointer transition">SMP</button>
+              <button type="button" data-spot-j="SMA (Kelas 10–12)" onclick="setHeroSpotlightJenjang('SMA (Kelas 10–12)')" class="spot-j-btn px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-slate-500 hover:text-slate-900 cursor-pointer transition">SMA</button>
+            </div>
+            <div class="hidden sm:block w-px h-6 bg-[#E7E1D6] shrink-0"></div>
+            <div class="flex-1 flex items-center gap-2 px-2">
+              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/></svg>
+              <input id="heroSpotlightInput" type="text" placeholder="Ketik topik apa saja di sini (cth: Fotosintesis, Pythagoras, Hukum Newton)..." class="w-full bg-transparent py-2 text-xs sm:text-sm font-bold text-slate-900 outline-none border-0" />
+            </div>
+            <button type="submit" class="btn-tactile px-4 py-2.5 rounded-xl bg-[#D62828] hover:bg-[#A61B1B] text-white text-xs font-extrabold cursor-pointer shrink-0 whitespace-nowrap">
+              Buat Instan →
+            </button>
+          </form>
+        </div>
+
+        <!-- Calm Apple Keynote × Teenage Engineering Kinetic Studio Canvas -->
+        <div class="relative px-3 pb-3 sm:px-5 sm:pb-4">
+          <div class="rounded-2xl border border-[#E5DBC9] bg-[#FFFDF9] overflow-hidden cursor-pointer">
+            <canvas id="heroClassroomCanvas" class="w-full h-[230px] sm:h-[268px] block"></canvas>
+          </div>
+          <!-- Quiet Apple-Style Showcase Indicator + Subtle Non-Clickable Micro-Hint -->
+          <div class="flex flex-wrap items-center justify-between gap-2 px-2 pt-2.5">
+            <div class="flex items-center gap-4">
+              <button type="button" data-hero-scene="0" onclick="SorakHeroAnim.setScene(0)" class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-slate-900 cursor-pointer transition">
+                <span class="hero-dot w-1.5 h-1.5 rounded-full bg-slate-900"></span><span>Peringkat Real-Time</span>
+              </button>
+              <button type="button" data-hero-scene="1" onclick="SorakHeroAnim.setScene(1)" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 hover:text-slate-700 cursor-pointer transition">
+                <span class="hero-dot w-1.5 h-1.5 rounded-full bg-slate-300"></span><span>Arena Interaktif</span>
+              </button>
+              <button type="button" data-hero-scene="2" onclick="SorakHeroAnim.setScene(2)" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 hover:text-slate-700 cursor-pointer transition">
+                <span class="hero-dot w-1.5 h-1.5 rounded-full bg-slate-300"></span><span>Evaluasi &amp; Cetak</span>
+              </button>
+            </div>
+            <span id="heroHintBadge" class="text-[10px] font-medium text-slate-400 select-none">
+              Klik area kanvas untuk mencoba interaksi
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Playful Tilted Editorial Pastel Aura Flashcards (AturJadwal-Grade Taste + 60fps Cute Mini Icons!) -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 py-1.5">
+        <button type="button" onclick="openModeFromPreview('link')" style="--tilt: -1.8deg" class="flashcard-tilt bento-aura-blue text-left p-4 sm:p-5 rounded-3xl border-[1.5px] border-[#BFDBFE] cursor-pointer">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <canvas data-dot-icon="link" width="44" height="44" class="w-11 h-11 rounded-2xl bg-white/95 border border-[#BFDBFE] shrink-0 shadow-xs"></canvas>
+            <span class="w-7 h-7 rounded-full bg-white/80 flex items-center justify-center text-xs font-extrabold text-[#1D4ED8]">→</span>
+          </div>
+          <div class="font-display text-sm sm:text-[15px] font-extrabold text-[#131722]">Mode HP Murid</div>
+          <div class="text-[11px] font-semibold text-slate-600 mt-1 leading-snug">5 arena HP: Buzzer AirConsole Auto-Connect, Tarik Tambang &amp; Peringkat Live.</div>
+        </button>
+
+        <button type="button" onclick="openModeFromPreview('tug')" style="--tilt: 1.4deg" class="flashcard-tilt bento-aura-red text-left p-4 sm:p-5 rounded-3xl border-[1.5px] border-[#FECDD3] cursor-pointer">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <canvas data-dot-icon="projector" width="44" height="44" class="w-11 h-11 rounded-2xl bg-white/95 border border-[#FECDD3] shrink-0 shadow-xs"></canvas>
+            <span class="w-7 h-7 rounded-full bg-white/80 flex items-center justify-center text-xs font-extrabold text-[#D62828]">→</span>
+          </div>
+          <div class="font-display text-sm sm:text-[15px] font-extrabold text-[#131722]">Mode Layar Kelas</div>
+          <div class="text-[11px] font-semibold text-slate-600 mt-1 leading-snug">9 gim proyektor: Tarik Tambang, Ular Tangga 50, 20 Kartu Memori &amp; Roket.</div>
+        </button>
+
+        <button type="button" onclick="openModeFromPreview('wheel')" style="--tilt: -1.2deg" class="flashcard-tilt bento-aura-mint text-left p-4 sm:p-5 rounded-3xl border-[1.5px] border-[#CBD5E1] cursor-pointer">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <canvas data-dot-icon="team" width="44" height="44" class="w-11 h-11 rounded-2xl bg-white/95 border border-[#CBD5E1] shrink-0 shadow-xs"></canvas>
+            <span class="w-7 h-7 rounded-full bg-white/80 flex items-center justify-center text-xs font-extrabold text-[#475569]">→</span>
+          </div>
+          <div class="font-display text-sm sm:text-[15px] font-extrabold text-[#131722]">Bentuk Tim</div>
+          <div class="text-[11px] font-semibold text-slate-600 mt-1 leading-snug">Putar roda acak tim Merah, Biru &amp; Abu-Abu bareng sekelas.</div>
+        </button>
+
+        <button type="button" onclick="SorakSquad.openMatchLineup(SorakApp.activePack)" style="--tilt: 1.7deg" class="flashcard-tilt bento-aura-tk text-left p-4 sm:p-5 rounded-3xl border-[1.5px] border-[#FDE68A] cursor-pointer">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <canvas data-dot-icon="lineup" width="44" height="44" class="w-11 h-11 rounded-2xl bg-white/95 border border-[#FDE68A] shrink-0 shadow-xs"></canvas>
+            <span class="w-7 h-7 rounded-full bg-white/80 flex items-center justify-center text-xs font-extrabold text-[#92400E]">★</span>
+          </div>
+          <div class="font-display text-sm sm:text-[15px] font-extrabold text-[#131722]">Line-Up Match</div>
+          <div class="text-[11px] font-semibold text-slate-600 mt-1 leading-snug">Tampilan kapten VS kelas pakai foto kartun murid.</div>
+        </button>
+      </div>
+
+      <!-- Quick 1-Tap Presets Strip -->
+      <div>
+        <div class="text-xs font-extrabold text-slate-600 mb-2">Coba Sekali Ketuk</div>
+        <div id="quickPresetRow" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1 lg:grid lg:grid-cols-7 lg:overflow-visible"></div>
+      </div>
+
+      <!-- 12-Column Split Studio on Desktop -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left 5 Cols: Cute Tactile Quiz Control Deck -->
+        <form id="generatorForm" class="lg:col-span-5 lg:sticky lg:top-20 module-card p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-display text-base font-extrabold text-slate-900">Buat Soal</h2>
+          </div>
+
+          <!-- 1. Jenjang Sekolah (Pareto TK · SD · SMP · SMA) -->
+          <div>
+            <div id="lblJenjang" class="block text-xs font-extrabold text-slate-600 mb-1.5">1. Jenjang Sekolah</div>
+            <div role="group" aria-labelledby="lblJenjang" class="flex gap-2">
+              <button type="button" data-tier="tk" data-val="TK / PAUD" onclick="selectJenjangChip('TK / PAUD')" class="jenjang-chip">TK</button>
+              <button type="button" data-tier="sd" data-val="SD (Kelas 1–6)" onclick="selectJenjangChip('SD (Kelas 1–6)')" class="jenjang-chip">SD</button>
+              <button type="button" data-tier="smp" data-val="SMP (Kelas 7–9)" onclick="selectJenjangChip('SMP (Kelas 7–9)')" class="jenjang-chip">SMP</button>
+              <button type="button" data-tier="sma" data-val="SMA (Kelas 10–12)" onclick="selectJenjangChip('SMA (Kelas 10–12)')" class="jenjang-chip">SMA</button>
+            </div>
+          </div>
+
+          <!-- 2. Mata Pelajaran -->
+          <div>
+            <label for="inputMapel" class="block text-xs font-extrabold text-slate-600 mb-1">2. Mata Pelajaran</label>
+            <div class="relative">
+              <select id="inputMapel" onchange="handleMapelChange()" class="w-full appearance-none rounded-xl border border-[#DFDCD3] bg-[#FFFDF9] pl-3.5 pr-9 py-2.5 text-sm font-bold text-slate-900 outline-none focus:border-[#1D4ED8] cursor-pointer">
+                <option value="IPAS" selected>IPAS (IPA &amp; IPS SD)</option>
+                <option value="Matematika">Matematika</option>
+                <option value="Bahasa Indonesia">Bahasa Indonesia</option>
+                <option value="Pendidikan Pancasila">Pendidikan Pancasila (PPKn)</option>
+                <option value="Bahasa Inggris">Bahasa Inggris</option>
+                <option value="PAI & Budi Pekerti">PAI &amp; Budi Pekerti</option>
+              </select>
+              <svg class="w-4 h-4 text-slate-500 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </div>
+          </div>
+
+          <!-- 3. Topik / Bab Pelajaran (Clean Empty Default + Contextual 1-Tap Chips!) -->
+          <div>
+            <label for="inputTopik" class="block text-xs font-extrabold text-slate-600 mb-1">3. Topik / Bab Pelajaran</label>
+            <input id="inputTopik" type="text" value="" placeholder="Contoh: Perkalian / Rantai Makanan" class="w-full rounded-xl border border-[#DFDCD3] bg-[#FFFDF9] px-3.5 py-2.5 text-sm font-bold text-slate-900 outline-none focus:border-[#1D4ED8]" />
+            <div id="topicSuggestionChips" class="flex flex-wrap items-center gap-1.5 mt-2"></div>
+          </div>
+
+          <!-- 4. Jumlah Soal (Dropdown 5 sampai 30!) + Gaya Kurikulum -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="inputCount" class="block text-xs font-extrabold text-slate-600 mb-1">4. Jumlah Soal (5–30)</label>
+              <div class="relative">
+                <select id="inputCount" onchange="handleCountChange(this.value)" class="w-full appearance-none rounded-xl border border-[#DFDCD3] bg-[#FFFDF9] pl-3.5 pr-9 py-2.5 text-sm font-bold text-slate-900 outline-none focus:border-[#1D4ED8] cursor-pointer"></select>
+                <svg class="w-4 h-4 text-slate-500 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+              </div>
+            </div>
+
+            <div>
+              <label for="inputStyle" class="block text-xs font-extrabold text-slate-600 mb-1">5. Gaya Soal</label>
+              <div class="relative">
+                <select id="inputStyle" class="w-full appearance-none rounded-xl border border-[#DFDCD3] bg-[#FFFDF9] pl-3.5 pr-9 py-2.5 text-sm font-bold text-slate-900 outline-none focus:border-[#1D4ED8] cursor-pointer">
+                  <option value="Kurikulum Merdeka">Kurikulum Merdeka</option>
+                  <option value="Ulangan Harian">Ulangan Harian</option>
+                  <option value="Latihan HOTS / AKM">Latihan HOTS / AKM</option>
+                </select>
+                <svg class="w-4 h-4 text-slate-500 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" id="generateBtn" class="btn-tactile btn-shimmer w-full py-3.5 rounded-xl bg-[#D62828] hover:bg-[#A61B1B] text-white font-extrabold text-sm cursor-pointer">
+            Buat 30 Soal Sekarang
+          </button>
+        </form>
+
+        <!-- Right 7 Cols: Live Paper Sheet Preview -->
+        <div id="generatedPreview" class="lg:col-span-7"></div>
+      </div>
+
+      <!-- BOURDIEU × KAWAII SHOWCASE: EMPAT DRAMA KELAS YANG KAMI BERESIN (4 LARGE 60FPS STORYBOOK CANVASES!) -->
+      <div class="pt-4 space-y-4 scroll-reveal">
+        <div class="text-center max-w-2xl mx-auto">
+          <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-[#131722] tracking-tight leading-tight">
+            Empat Drama Kelas yang Kami Beresin
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            Dirancang khusus dari realita 4,62 juta guru TK, SD, SMP, dan SMA di seluruh Indonesia.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div data-tilt-card class="module-card p-3.5 flex flex-col justify-between gap-3">
+            <div class="story-art-frame rounded-2xl overflow-hidden border border-[#E7E1D6]">
+              <canvas data-story-canvas="sleepy" class="w-full h-[180px] block"></canvas>
+            </div>
+            <div class="px-1 pb-1">
+              <div class="font-display text-sm font-extrabold text-slate-900 leading-snug">Kelas Ngantuk Jam Siang? Langsung Heboh Lagi.</div>
+              <div class="text-[11px] font-semibold text-slate-500 mt-1">Pecahkan balon, tarik tambang, &amp; bom estafet bikin seisi ruangan langsung melek.</div>
+            </div>
+          </div>
+
+          <div data-tilt-card class="module-card p-3.5 flex flex-col justify-between gap-3">
+            <div class="story-art-frame rounded-2xl overflow-hidden border border-[#E7E1D6]">
+              <canvas data-story-canvas="tugmini" class="w-full h-[180px] block"></canvas>
+            </div>
+            <div class="px-1 pb-1">
+              <div class="font-display text-sm font-extrabold text-slate-900 leading-snug">Sekolah Larang Bawa HP? Tetap Seru di Proyektor.</div>
+              <div class="text-[11px] font-semibold text-slate-500 mt-1">Cukup 1 laptop guru, 40 murid tetap bisa duel 2 atau 3 tim tanpa gadget siswa.</div>
+            </div>
+          </div>
+
+          <div data-tilt-card class="module-card p-3.5 flex flex-col justify-between gap-3">
+            <div class="story-art-frame rounded-2xl overflow-hidden border border-[#E7E1D6]">
+              <canvas data-story-canvas="cattea" class="w-full h-[180px] block"></canvas>
+            </div>
+            <div class="px-1 pb-1">
+              <div class="font-display text-sm font-extrabold text-slate-900 leading-snug">Selesai Kuis, Nilai Masuk Sendiri. Guru Santai.</div>
+              <div class="text-[11px] font-semibold text-slate-500 mt-1">Murid kerjakan lewat link HP, rekap nilai &amp; Excel langsung rapi otomatis.</div>
+            </div>
+          </div>
+
+          <div data-tilt-card class="module-card p-3.5 flex flex-col justify-between gap-3">
+            <div class="story-art-frame rounded-2xl overflow-hidden border border-[#E7E1D6]">
+              <canvas data-story-canvas="printer" class="w-full h-[180px] block"></canvas>
+            </div>
+            <div class="px-1 pb-1">
+              <div class="font-display text-sm font-extrabold text-slate-900 leading-snug">Nggak Perlu Begadang Ngetik 30 Soal di Word.</div>
+              <div class="text-[11px] font-semibold text-slate-500 mt-1">Berbagai mata pelajaran langsung jadi dalam detik, siap main &amp; cetak PDF + kunci.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: RUANG KELAS (LOBBY -> INTIMATE FULL-SCREEN CINEMA ROOM!) ==================== -->
+    <section id="view-kelas" class="space-y-4 hidden">
+      <div id="kelasLobbyHeader" class="module-card bento-aura-blue p-4 sm:p-5 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div id="kelasPackTitle" class="font-display font-extrabold text-base sm:text-xl text-slate-900 truncate">Paket Aktif</div>
+            <div id="kelasPackMeta" class="text-xs font-bold text-slate-500">SD · 30 Soal</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0 flex-wrap">
+            <button type="button" id="kelasDraftBtn" onclick="switchKelasMechanism('draft')" class="btn-tactile px-3.5 py-2 rounded-xl bg-white border border-[#DFDCD3] text-xs font-extrabold text-slate-800 cursor-pointer">
+              Bentuk Tim
+            </button>
+            <button type="button" onclick="SorakSquad.openMatchLineup(SorakApp.activePack)" class="btn-tactile px-3.5 py-2 rounded-xl bg-[#0F172A] text-amber-300 text-xs font-extrabold cursor-pointer">
+              Line-Up (VS) ★
+            </button>
+            <button type="button" id="kelasPdfBtn" onclick="SorakClassroom.openPrintableExam(SorakApp.activePack)" class="px-3 py-2 rounded-xl bg-white border border-[#DFDCD3] text-xs font-extrabold text-slate-800 cursor-pointer">
+              PDF 30 Soal
+            </button>
+            <button type="button" id="castToggleBtn" onclick="enterCinemaRoom()" class="btn-tactile px-3.5 py-2 rounded-xl bg-[#D62828] hover:bg-[#A61B1B] text-white text-xs font-extrabold cursor-pointer">
+              Masuk Arena Penuh →
+            </button>
+          </div>
+        </div>
+
+        <!-- Layer 1: Pengaturan Cara Main -->
+        <div class="pt-3 border-t border-black/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="text-[11px] font-extrabold text-slate-600 shrink-0">Pengaturan Cara Main:</div>
+          <div class="grid grid-cols-2 gap-2.5 flex-1 max-w-xl">
+            <button type="button" data-mech="hp" onclick="switchKelasMechanism('hp')" class="mech-switch-btn text-left px-3.5 py-2.5 rounded-2xl border transition cursor-pointer">
+              <div class="text-xs font-extrabold leading-tight">Mode HP Murid</div>
+              <div class="text-[10px] opacity-75 mt-0.5 truncate">Kode Room 6-digit · 5 Arena Live Real-Time</div>
+            </button>
+            <button type="button" data-mech="layar" onclick="switchKelasMechanism('layar')" class="mech-switch-btn text-left px-3.5 py-2.5 rounded-2xl border transition cursor-pointer">
+              <div class="text-xs font-extrabold leading-tight">Mode Layar Kelas</div>
+              <div class="text-[10px] opacity-75 mt-0.5 truncate">Tanpa HP murid · 9 Gim Party Proyektor</div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Layer 2A: 5 Real-Time Multiplayer Arenas for Mode HP Murid (Clicking launches straight into Intimate Cinema Room!) -->
+      <div id="hpGamesBar" class="hidden space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-xs font-extrabold text-slate-700">Pilih Arena Main Bareng via HP Murid (Otomatis Layar Penuh):</span>
+          <span class="text-[10.5px] font-bold text-slate-500">Semua otomatis tersinkron ke Peringkat Live &amp; Rekap Nilai</span>
+        </div>
+        <div id="hpGamesGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"></div>
+      </div>
+
+      <!-- Layer 2B: 10 Age-Adaptive Party Game Cards for Mode Layar Kelas (Clicking launches straight into Intimate Cinema Room!) -->
+      <div id="kelasGamesBar" class="hidden space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-xs font-extrabold text-slate-700">Pilih Gim Proyektor Kelas (Klik Langsung Masuk Mode Bioskop):</span>
+          <span class="text-[10.5px] font-bold text-slate-500">2 Gim Gratis · 5 Silver Pro · 2 Gold Semester</span>
+        </div>
+        <div id="kelasGamesGrid" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1.5 lg:grid lg:grid-cols-5 lg:overflow-visible"></div>
+      </div>
+
+      <div id="classroomStage"></div>
+    </section>
+
+    <!-- ==================== TAB 3: ARSIP (ILLUSTRATED NOTEBOOK LIBRARY SHELF + ANIMATED DOT BANNER) ==================== -->
+    <section id="view-arsip" class="hidden space-y-5">
+      <div class="module-card bento-aura-blue p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        <div class="lg:col-span-5 flex items-center gap-3.5 min-w-0">
+          <canvas data-dot-icon="arsip" width="44" height="44" class="w-12 h-12 rounded-2xl bg-white border border-[#BFDBFE] shrink-0 shadow-xs"></canvas>
+          <div class="min-w-0">
+            <h2 class="font-display text-2xl font-extrabold text-slate-900">Pustaka Kuis</h2>
+            <p class="text-xs sm:text-sm text-slate-600">Semua buku soal tersimpan rapi — 1 ketuk langsung main di kelas.</p>
+          </div>
+        </div>
+        <div class="lg:col-span-3 hidden lg:block">
+          <div class="story-art-frame rounded-2xl overflow-hidden border border-[#BFDBFE]/60">
+            <canvas data-story-canvas="library" class="w-full h-[76px] block"></canvas>
+          </div>
+        </div>
+        <div class="lg:col-span-4 flex items-center lg:justify-end gap-2.5 flex-wrap">
+          <div id="arsipStatsWrap" class="flex items-center gap-2"></div>
+          <button type="button" onclick="switchTab('buat')" class="btn-tactile btn-shimmer shrink-0 whitespace-nowrap px-4 py-2.5 rounded-xl bg-[#D62828] text-white text-xs font-extrabold cursor-pointer">+ Buat Kuis Baru</button>
+        </div>
+      </div>
+      <!-- Instant Search & Jenjang Filter Bar for Perpustakaan Kuis -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+        <div class="relative flex-1 max-w-md">
+          <input id="arsipSearchInput" type="search" oninput="setArsipSearch(this.value)" placeholder="Cari judul topik, mapel, atau jenjang..." class="w-full rounded-2xl border border-[#E7E1D6] bg-white pl-9 pr-3.5 py-2.5 text-xs font-bold text-slate-900 outline-none focus:border-[#1D4ED8]" />
+          <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/></svg>
+        </div>
+        <div id="arsipTierFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+      </div>
+
+      <div id="arsipList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB 4: AKUN (ANIMATED STADIUM BANNER + PODIUM + TRADING CARDS) ==================== -->
+    <section id="view-akun" class="hidden space-y-5">
+      <div class="module-card bento-aura-tk p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        <div class="lg:col-span-8 flex items-center gap-3.5">
+          <canvas data-dot-icon="trophy" width="44" height="44" class="w-12 h-12 rounded-2xl bg-white border border-[#FDE68A] shrink-0 shadow-xs"></canvas>
+          <div>
+            <h2 class="font-display text-2xl font-extrabold text-slate-900">Profil, Podium &amp; Skuad</h2>
+            <p class="text-xs sm:text-sm text-slate-600">Pantau peringkat murid terbaik, riwayat permainan, dan koleksi kartu foto tim kelas.</p>
+          </div>
+        </div>
+        <div class="lg:col-span-4 hidden lg:block">
+          <div class="story-art-frame rounded-2xl overflow-hidden border border-[#FDE68A]/70">
+            <canvas data-story-canvas="stadium" class="w-full h-[76px] block"></canvas>
+          </div>
+        </div>
+      </div>
+      <div id="akunContent"></div>
+    </section>
+  </main>
+
+  <!-- ==================== MOBILE-ONLY BOTTOM NAVIGATION (<1024px) ==================== -->
+  <nav id="mobileBottomBar" class="no-print lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E7E1D6]">
+    <div class="max-w-md mx-auto flex items-center justify-around px-2">
+      <button type="button" id="mnav-buat" onclick="switchTab('buat')" class="flex-1 flex flex-col items-center justify-center py-2.5 text-[11px] font-extrabold text-[#D62828] cursor-pointer">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        <span>Buat Kuis</span>
+      </button>
+      <button type="button" id="mnav-kelas" onclick="switchTab('kelas')" class="flex-1 flex flex-col items-center justify-center py-2.5 text-[11px] font-extrabold text-slate-400 cursor-pointer">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span>Kelas</span>
+      </button>
+      <button type="button" id="mnav-arsip" onclick="switchTab('arsip')" class="flex-1 flex flex-col items-center justify-center py-2.5 text-[11px] font-extrabold text-slate-400 cursor-pointer">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+        <span>Arsip</span>
+      </button>
+      <button type="button" id="mnav-akun" onclick="switchTab('akun')" class="flex-1 flex flex-col items-center justify-center py-2.5 text-[11px] font-extrabold text-slate-400 cursor-pointer">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+        <span>Akun</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODAL: QUIET-LUXURY PRICING (CLAUDE × GOOGLE ONE × CHATGPT × BLOOMBERG STANDARD) ==================== -->
+  <div id="paywallModal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm items-end sm:items-center justify-center p-0 sm:p-5">
+    <div class="pricing-shell bg-white w-full max-w-[960px] rounded-t-3xl sm:rounded-3xl border border-[#E5E7EB] max-h-[94vh] overflow-y-auto shadow-2xl">
+
+      <!-- STEP 1: EDITORIAL 3-COLUMN SIDE-BY-SIDE PRICING -->
+      <div id="paywallStepOffer" class="relative p-6 sm:p-9">
+        <button type="button" onclick="closePaywallSheet()" aria-label="Tutup" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 font-bold text-sm cursor-pointer transition flex items-center justify-center">✕</button>
+        <div class="text-center max-w-xl mx-auto mb-7 pr-8 sm:pr-0">
+          <h3 class="font-display text-2xl sm:text-[28px] font-extrabold text-slate-900 tracking-tight leading-tight">
+            Pilih Paket yang Tumbuh Bersama Kelasmu
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1.5">
+            Batalkan kapan saja. Pembayaran lokal QRIS &amp; Kuitansi SPJ resmi.
+          </p>
+        </div>
+
+        <!-- 3 Airy Side-by-Side Columns with Restrained Editorial Price-Anchoring -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+
+          <!-- Column 1: Silver (Personal) -->
+          <div data-plan="monthly" onclick="selectPlanCard('monthly')" class="plan-option pricing-col rounded-2xl border border-[#E5E7EB] bg-white p-6 flex flex-col justify-between cursor-pointer transition">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <div class="font-display text-lg font-extrabold text-slate-900">Silver</div>
+                <span class="text-[10.5px] font-semibold text-slate-400">Personal</span>
+              </div>
+              <p class="text-xs text-slate-500 leading-relaxed min-h-[34px]">
+                Untuk guru aktif yang ingin kelas lebih hidup setiap hari.
+              </p>
+
+              <div class="mt-5 mb-5">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-xs font-semibold text-slate-400 line-through tabular-nums">Rp 39.000</span>
+                  <span class="pricing-save-pill px-2 py-0.5 rounded-full text-[10px] font-bold">Hemat 62%</span>
+                </div>
+                <div class="flex items-baseline gap-1.5 flex-nowrap">
+                  <span class="font-display text-[26px] lg:text-[28px] font-extrabold text-slate-900 tracking-tight tabular-nums whitespace-nowrap">Rp 14.999</span>
+                  <span class="text-[11.5px] font-medium text-slate-500 whitespace-nowrap">/ bulan</span>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-1">Fleksibel, ditagih per 30 hari</div>
+              </div>
+
+              <button type="button" onclick="event.stopPropagation(); choosePlanAndCheckout('monthly')" class="pricing-btn-secondary w-full py-2.5 rounded-xl border border-[#D1D5DB] bg-white hover:bg-slate-50 text-slate-900 font-bold text-xs cursor-pointer transition">
+                Pilih Silver
+              </button>
+
+              <div class="my-5 border-t border-[#E5E7EB]"></div>
+
+              <ul class="space-y-2.5 text-xs text-slate-600">
+                <li class="flex items-start gap-2"><span class="text-slate-900 font-bold">✓</span><span>Akses penuh soal HOTS &amp; pembahasan per paket</span></li>
+                <li class="flex items-start gap-2"><span class="text-slate-900 font-bold">✓</span><span>7 gim proyektor + 5 arena HP (50 murid live)</span></li>
+                <li class="flex items-start gap-2"><span class="text-slate-900 font-bold">✓</span><span>Editor paket &amp; soal manual menyeluruh</span></li>
+                <li class="flex items-start gap-2"><span class="text-slate-900 font-bold">✓</span><span>Cetak PDF/Word tanpa kunci &amp; Acak Soal</span></li>
+                <li class="flex items-start gap-2"><span class="text-slate-900 font-bold">✓</span><span>Ekspor rekap nilai PDF, Word, Excel &amp; CSV</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Column 2: Gold (1 Semester — Quietly Highlighted Recommended Plan!) -->
+          <div data-plan="semester" onclick="selectPlanCard('semester')" class="plan-option pricing-col pricing-col-featured rounded-2xl border-[1.5px] border-slate-900 bg-[#FAF9F6] p-6 flex flex-col justify-between cursor-pointer transition relative">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <div class="font-display text-lg font-extrabold text-slate-900">Gold</div>
+                <span class="pricing-rec-pill px-2.5 py-0.5 rounded-full bg-slate-900 text-white text-[10px] font-bold">Rekomendasi</span>
+              </div>
+              <p class="text-xs text-slate-500 leading-relaxed min-h-[34px]">
+                Akses penuh 1 semester untuk mengajar dan evaluasi tanpa batas.
+              </p>
+
+              <div class="mt-5 mb-5">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-xs font-semibold text-slate-400 line-through tabular-nums">Rp 199.000</span>
+                  <span class="pricing-save-pill px-2 py-0.5 rounded-full text-[10px] font-bold">Hemat 70%</span>
+                </div>
+                <div class="flex items-baseline gap-1.5 flex-nowrap">
+                  <span class="font-display text-[26px] lg:text-[28px] font-extrabold text-slate-900 tracking-tight tabular-nums whitespace-nowrap">Rp 59.999</span>
+                  <span class="text-[11.5px] font-medium text-slate-500 whitespace-nowrap">/ 6 bulan</span>
+                </div>
+                <div class="text-[11px] text-slate-500 mt-1">Setara Rp 9.999 per bulan</div>
+              </div>
+
+              <button type="button" onclick="event.stopPropagation(); choosePlanAndCheckout('semester')" class="pricing-btn-primary w-full py-2.5 rounded-xl font-bold text-xs cursor-pointer transition">
+                Mulai Gold
+              </button>
+
+              <div class="my-5 border-t border-[#E5E7EB]"></div>
+
+              <div class="text-[11px] font-bold text-slate-900 mb-2.5">Semua fitur Silver, plus:</div>
+              <ul class="space-y-2.5 text-xs text-slate-600">
+                <li class="flex items-start gap-2"><span class="text-slate-900 font-bold">✓</span><span>Seluruh 9 gim proyektor + 5 arena HP penuh</span></li>
+                <li class="flex items-start gap-2"><span class="text-slate-900 font-bold">✓</span><span>Tambah, duplikat &amp; hapus butir soal manual</span></li>
+                <li class="flex items-start gap-2"><span class="text-slate-900 font-bold">✓</span><span>Kapasitas hingga 100 murid live per room</span></li>
+                <li class="flex items-start gap-2"><span class="text-slate-900 font-bold">✓</span><span>Arsip bank soal tanpa batas selama 1 semester</span></li>
+                <li class="flex items-start gap-2"><span class="text-slate-900 font-bold">✓</span><span>Tampilan proyektor bersih tanpa lencana</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Column 3: Diamond (Ruang Guru / 30 Akun) -->
+          <div data-plan="school" onclick="selectPlanCard('school')" class="plan-option pricing-col rounded-2xl border border-[#E5E7EB] bg-white p-6 flex flex-col justify-between cursor-pointer transition">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <div class="font-display text-lg font-extrabold text-slate-900">Diamond</div>
+                <span class="text-[10.5px] font-semibold text-slate-400">Ruang Guru</span>
+              </div>
+              <p class="text-xs text-slate-500 leading-relaxed min-h-[34px]">
+                Satu lisensi kolektif untuk seluruh tim pengajar di sekolah.
+              </p>
+
+              <div class="mt-5 mb-5">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-xs font-semibold text-slate-400 line-through tabular-nums">Rp 750.000</span>
+                  <span class="pricing-save-pill px-2 py-0.5 rounded-full text-[10px] font-bold">Hemat 73%</span>
+                </div>
+                <div class="flex items-baseline gap-1.5 flex-nowrap">
+                  <span class="font-display text-[26px] lg:text-[28px] font-extrabold text-slate-900 tracking-tight tabular-nums whitespace-nowrap">Rp 199.999</span>
+                  <span class="text-[11.5px] font-medium text-slate-500 whitespace-nowrap">/ 6 bulan</span>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-1">Untuk 30 guru · Rp 6.666/guru/bln</div>
+              </div>
+
+              <button type="button" onclick="event.stopPropagation(); choosePlanAndCheckout('school')" class="pricing-btn-secondary w-full py-2.5 rounded-xl border border-[#D1D5DB] bg-white hover:bg-slate-50 text-slate-900 font-bold text-xs cursor-pointer transition">
+                Pilih Ruang Guru
+              </button>
+
+              <div class="my-5 border-t border-[#E5E7EB]"></div>
+
+              <div class="text-[11px] font-bold text-slate-900 mb-2.5">Semua fitur Gold, plus:</div>
+              <ul class="space-y-2.5 text-xs text-slate-600">
+                <li class="flex items-start gap-2"><span class="text-slate-900 font-bold">✓</span><span>30 akun guru aktif dalam 1 instansi sekolah</span></li>
+                <li class="flex items-start gap-2"><span class="text-slate-900 font-bold">✓</span><span>Kapasitas 250 murid live untuk uji coba serentak</span></li>
+                <li class="flex items-start gap-2"><span class="text-slate-900 font-bold">✓</span><span>Kuitansi resmi SPJ &amp; lampiran dana BOS/BOP</span></li>
+                <li class="flex items-start gap-2"><span class="text-slate-900 font-bold">✓</span><span>Berbagi bank soal kolektif lintas mata pelajaran</span></li>
+                <li class="flex items-start gap-2"><span class="text-slate-900 font-bold">✓</span><span>Dukungan pendampingan implementasi sekolah</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-[#E5E7EB] text-center text-[11px] text-slate-400">
+          Pembayaran melalui QRIS (GoPay · OVO · DANA · BCA · BRI · Mandiri) · Aktivasi otomatis &amp; Kuitansi SPJ langsung tersedia.
+        </div>
+      </div>
+
+      <!-- STEP 2: SEAMLESS QRIS (Tight Centered Column) -->
+      <div id="paywallStepQRIS" class="hidden p-6 sm:p-8 max-w-md mx-auto">
+        <div class="flex items-center justify-between mb-4">
+          <button type="button" onclick="backToPlanOffer()" class="text-xs font-extrabold text-slate-500 cursor-pointer">← Ganti Paket</button>
+          <span class="text-xs font-extrabold text-[#1D4ED8]">Pembayaran QRIS Instan</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 mb-2.5">
+          <div>
+            <label for="checkoutTeacherName" class="block text-[10px] font-bold text-slate-500 mb-1">Nama Guru (Kuitansi)</label>
+            <input id="checkoutTeacherName" type="text" value="Ibu Sari Wulandari" class="w-full rounded-xl border border-[#DFDCD3] px-3 py-2 text-xs font-bold outline-none focus:border-[#1D4ED8]" />
+          </div>
+          <div>
+            <label for="checkoutSchoolName" class="block text-[10px] font-bold text-slate-500 mb-1">Nama Sekolah</label>
+            <input id="checkoutSchoolName" type="text" value="SDN Jatirahayu 01" class="w-full rounded-xl border border-[#DFDCD3] px-3 py-2 text-xs font-bold outline-none focus:border-[#1D4ED8]" />
+          </div>
+          <div>
+            <label for="checkoutWhatsapp" class="block text-[10px] font-bold text-slate-500 mb-1">WhatsApp (Kirim Kuitansi)</label>
+            <input id="checkoutWhatsapp" type="tel" placeholder="0812-3456-7890" class="w-full rounded-xl border border-[#DFDCD3] px-3 py-2 text-xs font-bold outline-none focus:border-[#1D4ED8]" />
+          </div>
+          <div>
+            <label for="checkoutEmail" class="block text-[10px] font-bold text-slate-500 mb-1">Email Aktif</label>
+            <input id="checkoutEmail" type="email" placeholder="nama@guru.belajar.id" class="w-full rounded-xl border border-[#DFDCD3] px-3 py-2 text-xs font-bold outline-none focus:border-[#1D4ED8]" />
+          </div>
+        </div>
+
+        <div class="receipt-edge p-4 rounded-2xl bg-[#FFFDF9] border border-[#E7E1D6] text-center mb-5">
+          <div id="qrisPlanLabel" class="text-xs font-bold text-slate-500">SorakIN Pro</div>
+          <div id="qrisAmountLabel" class="font-display text-2xl font-extrabold text-slate-900 mb-3">Rp 59.999</div>
+          <div class="inline-block p-3 bg-white rounded-2xl border border-slate-200 mb-2">
+            <svg class="w-36 h-36" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="120" height="120" fill="#FFFFFF"/>
+              <rect x="8" y="8" width="28" height="28" rx="3" stroke="#131722" stroke-width="5"/><rect x="16" y="16" width="12" height="12" fill="#131722"/>
+              <rect x="84" y="8" width="28" height="28" rx="3" stroke="#131722" stroke-width="5"/><rect x="92" y="16" width="12" height="12" fill="#131722"/>
+              <rect x="8" y="84" width="28" height="28" rx="3" stroke="#131722" stroke-width="5"/><rect x="16" y="92" width="12" height="12" fill="#131722"/>
+              <g fill="#131722">
+                <rect x="46" y="10" width="6" height="6"/><rect x="58" y="10" width="6" height="12"/><rect x="70" y="16" width="6" height="6"/>
+                <rect x="46" y="28" width="12" height="6"/><rect x="64" y="28" width="12" height="6"/>
+                <rect x="10" y="46" width="6" height="12"/><rect x="22" y="46" width="12" height="6"/><rect x="40" y="46" width="6" height="6"/>
+                <rect x="52" y="46" width="16" height="16" rx="3" fill="#D62828"/>
+                <rect x="76" y="46" width="12" height="6"/><rect x="94" y="46" width="16" height="6"/>
+                <rect x="16" y="64" width="18" height="6"/><rect x="40" y="64" width="6" height="12"/><rect x="76" y="64" width="6" height="18"/><rect x="92" y="60" width="12" height="12"/>
+                <rect x="46" y="84" width="12" height="6"/><rect x="64" y="84" width="6" height="12"/><rect x="84" y="84" width="12" height="6"/><rect x="102" y="84" width="10" height="18"/>
+                <rect x="46" y="98" width="18" height="6"/><rect x="70" y="100" width="14" height="10"/><rect x="90" y="100" width="8" height="10"/>
+              </g>
+            </svg>
+          </div>
+          <div class="text-[11px] font-bold text-slate-500">Scan pakai GoPay, DANA, OVO, SeaBank, atau m-Banking apa saja</div>
+        </div>
+
+        <button type="button" id="simQrisBtn" onclick="simulateQrisPaid()" class="btn-tactile w-full py-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs sm:text-sm cursor-pointer mb-2">
+          Konfirmasi Pembayaran QRIS
+        </button>
+        <a id="liveMayarLink" href="https://mayar.id" target="_blank" rel="noopener" class="block text-center py-2 text-[11px] font-bold text-[#1D4ED8] hover:underline">
+          Lanjut ke halaman pembayaran resmi Mayar.id ↗
+        </a>
+      </div>
+
+      <!-- STEP 3: INSTANT UNLOCK -->
+      <div id="paywallStepSuccess" class="hidden p-6 sm:p-8 text-center max-w-md mx-auto">
+        <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 font-display text-2xl font-extrabold flex items-center justify-center mx-auto mb-3">✓</div>
+        <h3 class="font-display text-2xl font-extrabold text-slate-900 mb-1">Pembayaran Lunas!</h3>
+        <p id="successReceiptInfo" class="text-xs font-semibold text-slate-600 mb-5"></p>
+        <button type="button" onclick="finishCheckoutAndContinue()" class="btn-tactile w-full py-3.5 rounded-xl bg-[#131722] text-white font-extrabold text-sm cursor-pointer mb-2">
+          Langsung Buka Semua Soal Saya →
+        </button>
+        <button type="button" onclick="finishCheckoutAndOpenKuitansi()" class="w-full py-2 text-xs font-extrabold text-[#1D4ED8] cursor-pointer">
+          Cetak Kuitansi Resmi PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDIT PROFIL GURU, FOTO & CRM PENGINGAT ==================== -->
+  <div id="profileModal" class="no-print hidden fixed inset-0 z-[70] bg-slate-950/65 backdrop-blur-xs items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl border border-[#E7E1D6] max-h-[94vh] overflow-y-auto anim-in">
+      <div class="school-bar"><div class="b-red"></div><div class="b-blue"></div><div class="b-gray"></div></div>
+      <div class="p-5 sm:p-6 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] text-[10.5px] font-extrabold mb-1">
+              Identitas Guru &amp; Pengingat Otomatis
+            </span>
+            <h3 class="font-display text-lg sm:text-xl font-extrabold text-slate-900">Pengaturan Profil Akun</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Dipakai otomatis untuk Kuitansi SPJ, pengingat perpanjangan H-7, dan rekomendasi soal sesuai jenjangmu.</p>
+          </div>
+          <button type="button" onclick="closeProfileModal()" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 font-bold text-sm cursor-pointer shrink-0">✕</button>
+        </div>
+
+        <!-- Profile Completeness Bar -->
+        <div class="p-3 rounded-2xl bg-[#FFFDF9] border border-[#E7E1D6]">
+          <div class="flex items-center justify-between text-[11px] font-extrabold mb-1.5">
+            <span class="text-slate-600">Kelengkapan Profil</span>
+            <span id="profileModalPct" class="text-[#1D4ED8]">50%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+            <div id="profileModalBar" class="h-full bg-[#1D4ED8] rounded-full transition-all duration-300" style="width: 50%"></div>
+          </div>
+        </div>
+
+        <!-- Photo Studio Section -->
+        <div class="flex items-center gap-4 p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#E7E1D6]">
+          <div id="profileModalAvatarPreview" class="w-16 h-16 rounded-2xl overflow-hidden bg-[#1D4ED8] text-white font-display text-xl font-extrabold flex items-center justify-center shrink-0 border-2 border-white shadow-xs">SW</div>
+          <div class="flex-1 min-w-0">
+            <div class="text-xs font-extrabold text-slate-900 mb-1">Foto Profil Guru</div>
+            <div class="text-[10.5px] text-slate-500 mb-2">Tampil rapi di kartu akun &amp; papan sambutan kelas.</div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="btn-tactile px-3 py-1.5 rounded-xl bg-[#131722] text-white text-[11px] font-extrabold cursor-pointer">
+                Upload / Ganti Foto
+                <input id="profilePhotoInput" type="file" accept="image/*" class="hidden" onchange="handleTeacherPhotoUpload(this)" />
+              </label>
+              <button type="button" id="profileDeletePhotoBtn" onclick="handleTeacherPhotoDelete()" class="hidden px-3 py-1.5 rounded-xl bg-[#FFF1F2] border border-[#FECDD3] text-[#D62828] text-[11px] font-extrabold cursor-pointer">
+                Hapus Foto
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Core Identity Fields -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="profNameInput" class="block text-[11px] font-extrabold text-slate-600 mb-1">Nama Lengkap &amp; Gelar</label>
+            <input id="profNameInput" type="text" oninput="refreshProfileModalMeter()" placeholder="Ibu Sari Wulandari, S.Pd." class="w-full rounded-xl border border-[#DFDCD3] bg-[#FFFDF9] px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-[#1D4ED8]" />
+          </div>
+          <div>
+            <label for="profSchoolInput" class="block text-[11px] font-extrabold text-slate-600 mb-1">Nama Sekolah / Instansi</label>
+            <input id="profSchoolInput" type="text" oninput="refreshProfileModalMeter()" placeholder="SDN Jatirahayu 01" class="w-full rounded-xl border border-[#DFDCD3] bg-[#FFFDF9] px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-[#1D4ED8]" />
+          </div>
+          <div>
+            <label for="profCityInput" class="block text-[11px] font-extrabold text-slate-600 mb-1">Kota / Kabupaten</label>
+            <input id="profCityInput" type="text" oninput="refreshProfileModalMeter()" placeholder="Kota Bekasi, Jawa Barat" class="w-full rounded-xl border border-[#DFDCD3] bg-[#FFFDF9] px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-[#1D4ED8]" />
+          </div>
+          <div>
+            <label for="profJenjangInput" class="block text-[11px] font-extrabold text-slate-600 mb-1">Jenjang Mengajar Utama</label>
+            <select id="profJenjangInput" class="w-full rounded-xl border border-[#DFDCD3] bg-[#FFFDF9] px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-[#1D4ED8] cursor-pointer">
+              <option value="TK / PAUD">TK / PAUD</option>
+              <option value="SD (Kelas 1–6)">SD (Kelas 1–6)</option>
+              <option value="SMP (Kelas 7–9)">SMP (Kelas 7–9)</option>
+              <option value="SMA (Kelas 10–12)">SMA (Kelas 10–12)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- CRM Retention Contact Fields (WhatsApp + Email) -->
+        <div class="p-3.5 rounded-2xl bg-[#EFF6FF]/60 border border-[#BFDBFE] space-y-3">
+          <div class="text-[11px] font-extrabold text-[#1D4ED8]">Kontak Kuitansi &amp; Pengingat Perpanjangan</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="profWhatsappInput" class="block text-[11px] font-extrabold text-slate-700 mb-1">Nomor WhatsApp Aktif</label>
+              <input id="profWhatsappInput" type="tel" oninput="refreshProfileModalMeter()" placeholder="0812-3456-7890" class="w-full rounded-xl border border-[#BFDBFE] bg-white px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-[#1D4ED8]" />
+            </div>
+            <div>
+              <label for="profEmailInput" class="block text-[11px] font-extrabold text-slate-700 mb-1">Alamat Email</label>
+              <input id="profEmailInput" type="email" oninput="refreshProfileModalMeter()" placeholder="sari@guru.sd.belajar.id" class="w-full rounded-xl border border-[#BFDBFE] bg-white px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-[#1D4ED8]" />
+            </div>
+          </div>
+          <div class="space-y-1.5 pt-1">
+            <label class="flex items-start gap-2 text-[11px] font-semibold text-slate-700 cursor-pointer">
+              <input id="profOptInWA" type="checkbox" checked class="mt-0.5 rounded border-slate-300 accent-[#1D4ED8]" />
+              <span>Kirim pengingat perpanjangan paket (H-7) &amp; salinan Kuitansi SPJ ke WhatsApp</span>
+            </label>
+            <label class="flex items-start gap-2 text-[11px] font-semibold text-slate-700 cursor-pointer">
+              <input id="profOptInEmail" type="checkbox" checked class="mt-0.5 rounded border-slate-300 accent-[#1D4ED8]" />
+              <span>Kirim rekomendasi bank soal &amp; ide gim kelas terbaru ke Email setiap pekan</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeProfileModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">Batal</button>
+          <button type="button" onclick="saveFullProfileModal()" class="btn-tactile px-5 py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E3A8A] text-white text-xs font-extrabold cursor-pointer">
+            Simpan Perubahan Profil ✓
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: KELOLA LANGGANAN & PEMBATALAN ETIS (SPOTIFY / GOOGLE GRADE) ==================== -->
+  <div id="subscriptionModal" class="no-print hidden fixed inset-0 z-[72] bg-slate-950/65 backdrop-blur-xs items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-[#E7E1D6] max-h-[94vh] overflow-y-auto anim-in">
+      <div class="school-bar"><div class="b-red"></div><div class="b-blue"></div><div class="b-gray"></div></div>
+      <div id="subscriptionModalBody" class="p-5 sm:p-6 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PENGATURAN MESIN AI LIVE (GEMINI API / WORKER) ==================== -->
+  <div id="aiConfigModal" class="no-print hidden fixed inset-0 z-[75] bg-slate-950/65 backdrop-blur-xs items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-[#E7E1D6] overflow-hidden anim-in">
+      <div class="school-bar"><div class="b-red"></div><div class="b-blue"></div><div class="b-gray"></div></div>
+      <div class="p-5 sm:p-6 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h3 class="font-display text-lg font-extrabold text-slate-900">Mesin AI Pembuat Soal (Gemini)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Hubungkan API Key gratis dari Google AI Studio agar topik bebas apa pun langsung dibuatkan soal akurat secara real-time.</p>
+          </div>
+          <button type="button" onclick="closeAIConfigModal()" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 font-bold text-sm cursor-pointer shrink-0">✕</button>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="aiApiKeyInput" class="text-xs font-extrabold text-slate-600">Google Gemini API Key</label>
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-[11px] font-extrabold text-[#1D4ED8] hover:underline">Ambil Key Gratis ↗</a>
+          </div>
+          <input id="aiApiKeyInput" type="password" placeholder="Tempel AIzaSy..." class="w-full rounded-xl border border-[#DFDCD3] bg-[#FFFDF9] px-3.5 py-2.5 text-xs font-bold outline-none focus:border-[#1D4ED8]" />
+          <div class="text-[10.5px] text-slate-400 mt-1">Disimpan hanya di browser perangkat ini untuk uji coba lokal.</div>
+        </div>
+
+        <div>
+          <label for="aiModelSelect" class="block text-xs font-extrabold text-slate-600 mb-1">Model Gemini</label>
+          <select id="aiModelSelect" class="w-full rounded-xl border border-[#DFDCD3] bg-[#FFFDF9] px-3 py-2.5 text-xs font-bold outline-none cursor-pointer">
+            <option value="gemini-2.5-flash">Gemini 2.5 Flash (Cepat &amp; Akurat)</option>
+            <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite (Super Hemat)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="aiWorkerInput" class="block text-xs font-extrabold text-slate-600 mb-1">URL Cloudflare Worker Proxy (Opsional · Produksi)</label>
+          <input id="aiWorkerInput" type="url" placeholder="https://sorakin-ai.workers.dev" class="w-full rounded-xl border border-[#DFDCD3] bg-[#FFFDF9] px-3.5 py-2.5 text-xs font-bold outline-none focus:border-[#1D4ED8]" />
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" onclick="saveAIConfigFromModal()" class="btn-tactile flex-1 py-3 rounded-xl bg-[#1D4ED8] hover:bg-[#1E3A8A] text-white text-xs font-extrabold cursor-pointer">
+            Simpan &amp; Aktifkan AI Live
+          </button>
+          <button type="button" onclick="clearAIConfigFromModal()" class="px-3.5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold cursor-pointer">
+            Putus
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: WORLD CUP MATCHDAY LINE-UP (TIM MERAH VS TIM BIRU) ==================== -->
+  <div id="lineupModal" class="no-print hidden fixed inset-0 z-[70] bg-slate-950/75 backdrop-blur-sm items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="lineupModalBody" class="w-full max-w-2xl max-h-[92vh] overflow-y-auto anim-in"></div>
+  </div>
+
+  <!-- ==================== TOP-LEVEL PORTAL MODAL: KOTAK MISTERI (ALWAYS 100% VIEWPORT-CENTERED!) ==================== -->
+  <div id="boxModal" class="no-print hidden fixed inset-0 z-[92] bg-slate-950/65 backdrop-blur-xs items-center justify-center p-4">
+    <div id="boxModalCard" class="module-card max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6"></div>
+  </div>
+
+  <!-- ==================== FULL PACK MANUAL QUESTION EDITOR STUDIO (SILVER+ EDIT ALL Q, GOLD+ ADD/DELETE!) ==================== -->
+  <div id="packEditorModal" class="no-print hidden fixed inset-0 z-[88] bg-slate-950/70 backdrop-blur-xs items-center justify-center p-2 sm:p-5">
+    <div id="packEditorDialog" class="bg-white w-full max-w-4xl h-[92vh] rounded-3xl border border-[#E7E1D6] shadow-2xl flex flex-col overflow-hidden"></div>
+  </div>
+
+  <script src="js/sound.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/motion.js"></script>
+  <script src="js/billing.js"></script>
+  <script src="js/curriculumBanks.js"></script>
+  <script src="js/questionEngine2000.js"></script>
+  <script src="js/generator30.js"></script>
+  <script src="js/squad.js"></script>
+  <script src="js/heroAnim.js"></script>
+  <script src="js/storyArt.js"></script>
+  <script src="js/classroom.js"></script>
+  <script src="js/games.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

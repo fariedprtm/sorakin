@@ -1,0 +1,20 @@
+# OS & Editor Junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Dependencies & Build Artifacts
+node_modules/
+dist/
+.vercel/
+.wrangler/
+
+# Secrets & Environment Variables
+.env
+.env.*
+!.env.example
+*.log
