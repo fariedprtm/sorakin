@@ -74,6 +74,9 @@ window.SorakBilling = (() => {
       cancelledAt: null,
       cancelReason: '',
       certNo: null,
+      licenseCode: null,
+      licenseSignature: null,
+      verifiedProvider: null,
       trial7Claimed: false,
       bonus14Claimed: false,
       goldVfxEnabled: true,
@@ -243,6 +246,123 @@ window.SorakBilling = (() => {
     acc.cancelReason = '';
     saveAccount(acc);
     return acc;
+  }
+
+  /* ==================== LIVE MAYAR.ID BILLING RUNTIME & SERVER LICENSE VERIFICATION ==================== */
+  const billingRuntime = {
+    loaded: false,
+    livePaymentReady: false,
+    webhookReady: false,
+    links: { monthly: '', semester: '', school: '' }
+  };
+
+  function isRealMayarLink(url) {
+    return /^https:\/\/[a-z0-9.-]*(?:mayar\.(?:id|club|io)|myr\.id)\/.+/i.test(String(url || '').trim());
+  }
+
+  function isLivePaymentReady() {
+    if (billingRuntime.livePaymentReady) return true;
+    return Object.values(PLANS).some(p => isRealMayarLink(p.mayarUrl));
+  }
+
+  async function fetchBillingConfig() {
+    try {
+      if (typeof window === 'undefined' || !window.fetch || window.location?.protocol === 'file:') {
+        return billingRuntime;
+      }
+      const res = await window.fetch('/api/billing/config', { cache: 'no-store' });
+      if (!res.ok) return billingRuntime;
+      const data = await res.json();
+      billingRuntime.loaded = true;
+      billingRuntime.webhookReady = Boolean(data.webhookReady);
+      if (data.links) {
+        if (isRealMayarLink(data.links.monthly)) {
+          PLANS.monthly.mayarUrl = data.links.monthly;
+          billingRuntime.links.monthly = data.links.monthly;
+        }
+        if (isRealMayarLink(data.links.semester)) {
+          PLANS.semester.mayarUrl = data.links.semester;
+          billingRuntime.links.semester = data.links.semester;
+        }
+        if (isRealMayarLink(data.links.school)) {
+          PLANS.school.mayarUrl = data.links.school;
+          billingRuntime.links.school = data.links.school;
+        }
+      }
+      billingRuntime.livePaymentReady = Boolean(data.livePaymentReady) || isLivePaymentReady();
+      return billingRuntime;
+    } catch {
+      return billingRuntime;
+    }
+  }
+
+  function getCheckoutUrl(planId, prefill = {}) {
+    const plan = PLANS[planId] || PLANS.semester;
+    const base = billingRuntime.links[plan.id] || plan.mayarUrl || 'https://mayar.id';
+    if (!isRealMayarLink(base)) return base;
+    try {
+      const u = new URL(base);
+      if (prefill.email) u.searchParams.set('email', prefill.email.trim());
+      if (prefill.teacherName) u.searchParams.set('name', prefill.teacherName.trim());
+      if (prefill.whatsapp) u.searchParams.set('mobile', normalizeWhatsApp(prefill.whatsapp));
+      return u.toString();
+    } catch {
+      return base;
+    }
+  }
+
+  function applyVerifiedLicense(license, fallbackMeta = {}) {
+    if (!license || !license.planId) return null;
+    const plan = PLANS[license.planId] || PLANS.monthly;
+    const acc = getAccount();
+    acc.isPro = true;
+    acc.planId = plan.id;
+    acc.planName = license.planName || plan.name;
+    if (license.teacherName || fallbackMeta.teacherName) acc.teacherName = (license.teacherName || fallbackMeta.teacherName).trim();
+    if (license.schoolName || fallbackMeta.schoolName) acc.schoolName = (license.schoolName || fallbackMeta.schoolName).trim();
+    if (license.email || fallbackMeta.email) acc.email = (license.email || fallbackMeta.email).trim();
+    if (license.whatsapp || fallbackMeta.whatsapp) acc.whatsapp = normalizeWhatsApp(license.whatsapp || fallbackMeta.whatsapp);
+    acc.activatedAt = license.activatedAt || new Date().toISOString();
+    acc.expiresAt = license.expiresAt || new Date(Date.now() + plan.days * 86400000).toISOString();
+    acc.invoiceNo = license.invoiceNo || acc.invoiceNo || `SRKIN-MYR-${Date.now().toString().slice(-6)}`;
+    acc.pricePaid = Number(license.amountPaid) || plan.price;
+    acc.licenseCode = license.code || acc.licenseCode || null;
+    acc.licenseSignature = license.signature || null;
+    acc.verifiedProvider = license.provider || 'mayar.id';
+    acc.autoRenew = true;
+    acc.cancelledAt = null;
+    acc.cancelReason = '';
+    saveAccount(acc);
+    return acc;
+  }
+
+  async function verifyRemoteLicense({ email = '', whatsapp = '', code = '' } = {}, fallbackMeta = {}) {
+    if (typeof window === 'undefined' || !window.fetch || window.location?.protocol === 'file:') {
+      return { ok: false, reason: 'offline', message: 'Verifikasi otomatis aktif di versi online SorakIN.' };
+    }
+    try {
+      const res = await window.fetch('/api/license/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: String(email || '').trim(),
+          whatsapp: normalizeWhatsApp(whatsapp),
+          code: String(code || '').trim().toUpperCase()
+        })
+      });
+      const data = await res.json();
+      if (data && data.active && data.license) {
+        const acc = applyVerifiedLicense(data.license, fallbackMeta);
+        return { ok: true, acc, license: data.license };
+      }
+      return {
+        ok: false,
+        status: data?.status || 'not_found',
+        message: data?.message || data?.error || 'Pembayaran belum terdeteksi. Tunggu beberapa detik setelah scan QRIS lalu coba lagi.'
+      };
+    } catch {
+      return { ok: false, reason: 'network', message: 'Koneksi ke server verifikasi sedang sibuk. Coba beberapa detik lagi.' };
+    }
   }
 
   function getTierMeta(accInput) {
@@ -669,7 +789,8 @@ window.SorakBilling = (() => {
   return {
     PLANS, GAME_TIERS, FREE_MAX_QUESTIONS, PRO_MAX_QUESTIONS, FREE_MAX_PACKS, MILESTONE_TARGETS,
     getAccount, isPro, getTierLevel, getTierMeta, getEntitlements, canAccessGame, getAgePersona,
-    activatePlan, updateProfile, clearProfileAvatar,
+    activatePlan, applyVerifiedLicense, verifyRemoteLicense, fetchBillingConfig, isLivePaymentReady, getCheckoutUrl,
+    updateProfile, clearProfileAvatar,
     cancelAutoRenew, reactivateAutoRenew, cancelImmediately,
     evaluateMilestones, ensureCertNo, claimMilestoneTrial7, claimMilestoneBonus14, toggleGoldVfx,
     processProfilePhoto, getProfileCompleteness, getDaysRemaining,

@@ -2992,9 +2992,105 @@ function goToQrisCheckout() {
   setVal('checkoutEmail', acc.email);
   document.getElementById('qrisPlanLabel').textContent = plan.name;
   document.getElementById('qrisAmountLabel').textContent = plan.priceFmt;
-  document.getElementById('liveMayarLink').href = plan.mayarUrl;
+  const liveReady = SorakBilling.isLivePaymentReady && SorakBilling.isLivePaymentReady();
+  const liveWrap = document.getElementById('mayarLiveControls');
+  const simBtn = document.getElementById('simQrisBtn');
+  const liveLink = document.getElementById('liveMayarLink');
+  const hintEl = document.getElementById('mayarVerifyHint');
+  if (hintEl) hintEl.textContent = '';
+  if (liveWrap) liveWrap.classList.toggle('hidden', !liveReady);
+  if (simBtn) simBtn.classList.toggle('hidden', liveReady);
+  if (liveLink) {
+    liveLink.href = SorakBilling.getCheckoutUrl ? SorakBilling.getCheckoutUrl(plan.id, acc) : plan.mayarUrl;
+    liveLink.classList.toggle('hidden', liveReady);
+  }
   document.getElementById('paywallStepOffer').classList.add('hidden');
   document.getElementById('paywallStepQRIS').classList.remove('hidden');
+}
+
+function toggleRestoreLicenseBox() {
+  SorakSound.tap();
+  const box = document.getElementById('restoreLicenseBox');
+  if (!box) return;
+  box.classList.toggle('hidden');
+  const inp = document.getElementById('restoreLicenseInput');
+  if (!box.classList.contains('hidden') && inp) inp.focus();
+}
+
+async function submitRestoreLicense() {
+  const inp = document.getElementById('restoreLicenseInput');
+  const btn = document.getElementById('restoreLicenseBtn');
+  const msg = document.getElementById('restoreLicenseMsg');
+  const raw = (inp?.value || '').trim();
+  if (!raw) {
+    if (msg) msg.textContent = 'Masukkan email, nomor WhatsApp, atau kode SRK-XXXX-XXXX yang dipakai saat bayar.';
+    return;
+  }
+  SorakSound.tap();
+  if (btn) { btn.disabled = true; btn.textContent = 'Mengecek...'; }
+  const payload = raw.toUpperCase().startsWith('SRK-')
+    ? { code: raw }
+    : raw.includes('@') ? { email: raw } : { whatsapp: raw };
+  const res = await SorakBilling.verifyRemoteLicense(payload);
+  if (btn) { btn.disabled = false; btn.textContent = 'Aktifkan'; }
+  if (res.ok && res.acc) {
+    SorakSound.win();
+    SorakClassroom.confettiBurst();
+    updateHeaderStatus();
+    if (msg) msg.textContent = '';
+    const receipt = document.getElementById('successReceiptInfo');
+    if (receipt) receipt.textContent = `${res.acc.planName} terverifikasi resmi (${res.acc.invoiceNo}${res.acc.licenseCode ? ' · Kode: ' + res.acc.licenseCode : ''})`;
+    document.getElementById('paywallStepOffer').classList.add('hidden');
+    document.getElementById('paywallStepQRIS').classList.add('hidden');
+    document.getElementById('paywallStepSuccess').classList.remove('hidden');
+  } else {
+    if (msg) msg.textContent = res.message || 'Lisensi aktif belum ditemukan untuk data tersebut.';
+  }
+}
+
+function openLiveMayarCheckout() {
+  SorakSound.tap();
+  const tName = (document.getElementById('checkoutTeacherName')?.value || '').trim();
+  const sName = (document.getElementById('checkoutSchoolName')?.value || '').trim();
+  const wa = (document.getElementById('checkoutWhatsapp')?.value || '').trim();
+  const em = (document.getElementById('checkoutEmail')?.value || '').trim();
+  if (!em && !wa) {
+    showToast('Isi Email atau WhatsApp dulu supaya aktivasi Pro otomatis mengenali pembayaranmu.');
+    document.getElementById('checkoutEmail')?.focus();
+    return;
+  }
+  SorakBilling.updateProfile({ teacherName: tName, schoolName: sName, whatsapp: wa, email: em });
+  const url = SorakBilling.getCheckoutUrl(SorakApp.selectedPlan, { teacherName: tName, whatsapp: wa, email: em });
+  window.open(url, '_blank', 'noopener');
+  const hint = document.getElementById('mayarVerifyHint');
+  if (hint) hint.textContent = 'Setelah scan QRIS selesai di tab Mayar.id, klik tombol hijau di atas untuk aktivasi otomatis.';
+}
+
+async function verifyMayarPaymentNow() {
+  const btn = document.getElementById('verifyMayarBtn');
+  const hint = document.getElementById('mayarVerifyHint');
+  const tName = (document.getElementById('checkoutTeacherName')?.value || '').trim();
+  const sName = (document.getElementById('checkoutSchoolName')?.value || '').trim();
+  const wa = (document.getElementById('checkoutWhatsapp')?.value || '').trim();
+  const em = (document.getElementById('checkoutEmail')?.value || '').trim();
+  if (!em && !wa) {
+    if (hint) hint.textContent = 'Isi Email atau nomor WhatsApp yang sama dengan saat pembayaran di Mayar.id.';
+    return;
+  }
+  SorakSound.tap();
+  if (btn) { btn.disabled = true; btn.textContent = 'Memeriksa konfirmasi Mayar.id...'; }
+  const res = await SorakBilling.verifyRemoteLicense({ email: em, whatsapp: wa }, { teacherName: tName, schoolName: sName, email: em, whatsapp: wa });
+  if (btn) { btn.disabled = false; btn.textContent = 'Saya Sudah Scan QRIS → Aktifkan Pro Otomatis ✓'; }
+  if (res.ok && res.acc) {
+    SorakSound.win();
+    SorakClassroom.confettiBurst();
+    updateHeaderStatus();
+    document.getElementById('successReceiptInfo').textContent = `${res.acc.planName} aktif otomatis untuk ${res.acc.teacherName} (${res.acc.schoolName}) · Kuitansi: ${res.acc.invoiceNo}${res.acc.licenseCode ? ' · Kode: ' + res.acc.licenseCode : ''}`;
+    document.getElementById('paywallStepQRIS').classList.add('hidden');
+    document.getElementById('paywallStepSuccess').classList.remove('hidden');
+  } else if (hint) {
+    hint.textContent = res.message || 'Pembayaran belum masuk — tunggu 5–10 detik setelah scan QRIS lalu klik cek lagi.';
+  }
 }
 
 function backToPlanOffer() {
@@ -3075,6 +3171,27 @@ window.addEventListener('DOMContentLoaded', async () => {
   await ensureStarterPack();
   updateHeaderStatus();
   updateAIBadge();
+  // Sync live Mayar.id billing config & handle automatic post-payment return (?activate=SRK-... or ?payment=success)
+  SorakBilling.fetchBillingConfig().then(async () => {
+    const actCode = params.get('activate') || params.get('code');
+    const payStatus = params.get('payment') || params.get('status');
+    const retEmail = params.get('email') || SorakBilling.getAccount().email;
+    const retWa = params.get('mobile') || params.get('wa') || SorakBilling.getAccount().whatsapp;
+    if (actCode || (payStatus && /success|paid|lunas/i.test(payStatus) && (retEmail || retWa))) {
+      const vr = await SorakBilling.verifyRemoteLicense({ code: actCode || '', email: retEmail || '', whatsapp: retWa || '' });
+      if (vr.ok && vr.acc) {
+        updateHeaderStatus();
+        if (SorakApp.tab === 'buat') renderBuatView();
+        else if (SorakApp.tab === 'akun') renderAkunView();
+        SorakSound.win();
+        SorakClassroom.confettiBurst();
+        showToast(`${vr.acc.planName} resmi aktif otomatis ✓`);
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+      }
+    }
+  });
   // Keep initial default form clean & empty so user enters their own topic first!
   selectJenjangChip('SD (Kelas 1–6)', true);
   SorakApp.selectedCount = 30;

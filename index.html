@@ -665,8 +665,24 @@
           </div>
         </div>
 
-        <div class="mt-6 pt-4 border-t border-[#E5E7EB] text-center text-[11px] text-slate-400">
-          Pembayaran melalui QRIS (GoPay · OVO · DANA · BCA · BRI · Mandiri) · Aktivasi otomatis &amp; Kuitansi SPJ langsung tersedia.
+        <div class="mt-6 pt-4 border-t border-[#E5E7EB] text-center space-y-2.5">
+          <div class="text-[11px] text-slate-400">
+            Pembayaran melalui QRIS (GoPay · OVO · DANA · BCA · BRI · Mandiri) · Aktivasi otomatis &amp; Kuitansi SPJ langsung tersedia.
+          </div>
+          <div>
+            <button type="button" onclick="toggleRestoreLicenseBox()" class="text-[11px] font-bold text-slate-500 hover:text-slate-900 underline underline-offset-2 cursor-pointer transition">
+              Sudah berlangganan atau pindah laptop? Pulihkan Akses Pro
+            </button>
+          </div>
+          <div id="restoreLicenseBox" class="hidden max-w-md mx-auto pt-1">
+            <div class="flex items-center gap-2">
+              <input id="restoreLicenseInput" type="text" placeholder="Email, WhatsApp, atau Kode SRK-XXXX-XXXX" class="flex-1 rounded-xl border border-[#DFDCD3] bg-white px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-[#1D4ED8]" />
+              <button type="button" id="restoreLicenseBtn" onclick="submitRestoreLicense()" class="pricing-btn-primary px-4 py-2 rounded-xl text-xs font-bold cursor-pointer shrink-0 transition">
+                Aktifkan
+              </button>
+            </div>
+            <div id="restoreLicenseMsg" class="text-[10.5px] font-semibold text-slate-500 mt-1.5"></div>
+          </div>
         </div>
       </div>
 
@@ -718,6 +734,16 @@
             </svg>
           </div>
           <div class="text-[11px] font-bold text-slate-500">Scan pakai GoPay, DANA, OVO, SeaBank, atau m-Banking apa saja</div>
+        </div>
+
+        <div id="mayarLiveControls" class="hidden space-y-2 mb-2">
+          <button type="button" id="liveMayarBtn" onclick="openLiveMayarCheckout()" class="pricing-btn-primary btn-tactile w-full py-3.5 rounded-xl font-extrabold text-xs sm:text-sm cursor-pointer">
+            Bayar QRIS Resmi via Mayar.id ↗
+          </button>
+          <button type="button" id="verifyMayarBtn" onclick="verifyMayarPaymentNow()" class="w-full py-3 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-extrabold text-xs cursor-pointer transition">
+            Saya Sudah Scan QRIS → Aktifkan Pro Otomatis ✓
+          </button>
+          <div id="mayarVerifyHint" class="text-center text-[10.5px] font-semibold text-slate-500"></div>
         </div>
 
         <button type="button" id="simQrisBtn" onclick="simulateQrisPaid()" class="btn-tactile w-full py-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs sm:text-sm cursor-pointer mb-2">
