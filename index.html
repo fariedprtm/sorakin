@@ -36,7 +36,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
 
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=1.2.0" />
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -750,10 +750,10 @@
           </div>
         </div>
 
-        <div id="mayarLiveControls" class="space-y-2 mb-2">
-          <button type="button" id="liveMayarBtn" onclick="openLiveMayarCheckout()" class="pricing-btn-primary btn-tactile w-full py-3.5 rounded-xl font-extrabold text-xs sm:text-sm cursor-pointer">
+        <div id="mayarLiveControls" class="relative z-10 space-y-2 mb-2">
+          <a id="liveMayarBtn" href="https://sorakin.myr.id/pl/sorakin-gold-1-semester" target="_blank" rel="noopener noreferrer" onclick="return handleLiveMayarClick(this)" class="pricing-btn-primary btn-tactile flex items-center justify-center w-full py-3.5 rounded-xl font-extrabold text-xs sm:text-sm cursor-pointer no-underline">
             Bayar QRIS Resmi via Mayar.id ↗
-          </button>
+          </a>
           <button type="button" id="verifyMayarBtn" onclick="verifyMayarPaymentNow()" class="w-full py-3 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-extrabold text-xs cursor-pointer transition">
             Saya Sudah Scan QRIS → Aktifkan Pro Otomatis ✓
           </button>
@@ -958,19 +958,19 @@
     <div id="packEditorDialog" class="bg-white w-full max-w-4xl h-[92vh] rounded-3xl border border-[#E7E1D6] shadow-2xl flex flex-col overflow-hidden"></div>
   </div>
 
-  <script src="js/sound.js"></script>
-  <script src="js/fx.js"></script>
-  <script src="js/motion.js"></script>
-  <script src="js/billing.js"></script>
-  <script src="js/curriculumBanks.js"></script>
-  <script src="js/questionEngine2000.js"></script>
-  <script src="js/generator30.js"></script>
-  <script src="js/squad.js"></script>
-  <script src="js/heroAnim.js"></script>
-  <script src="js/storyArt.js"></script>
-  <script src="js/classroom.js"></script>
-  <script src="js/games.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/sound.js?v=1.2.0"></script>
+  <script src="js/fx.js?v=1.2.0"></script>
+  <script src="js/motion.js?v=1.2.0"></script>
+  <script src="js/billing.js?v=1.2.0"></script>
+  <script src="js/curriculumBanks.js?v=1.2.0"></script>
+  <script src="js/questionEngine2000.js?v=1.2.0"></script>
+  <script src="js/generator30.js?v=1.2.0"></script>
+  <script src="js/squad.js?v=1.2.0"></script>
+  <script src="js/heroAnim.js?v=1.2.0"></script>
+  <script src="js/storyArt.js?v=1.2.0"></script>
+  <script src="js/classroom.js?v=1.2.0"></script>
+  <script src="js/games.js?v=1.2.0"></script>
+  <script src="js/app.js?v=1.2.0"></script>
   <script>
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       window.addEventListener('load', () => {

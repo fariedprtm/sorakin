@@ -3004,6 +3004,10 @@ function goToQrisCheckout() {
   if (liveSummary) liveSummary.classList.toggle('hidden', !liveReady);
   if (placeholderQr) placeholderQr.classList.toggle('hidden', liveReady);
   if (simBtn) simBtn.classList.toggle('hidden', liveReady);
+  const liveBtn = document.getElementById('liveMayarBtn');
+  if (liveBtn) {
+    liveBtn.href = SorakBilling.getCheckoutUrl ? SorakBilling.getCheckoutUrl(plan.id, acc) : plan.mayarUrl;
+  }
   if (liveLink) {
     liveLink.href = SorakBilling.getCheckoutUrl ? SorakBilling.getCheckoutUrl(plan.id, acc) : plan.mayarUrl;
     liveLink.classList.toggle('hidden', liveReady);
@@ -3052,22 +3056,29 @@ async function submitRestoreLicense() {
   }
 }
 
-function openLiveMayarCheckout() {
+function handleLiveMayarClick(anchorEl) {
   SorakSound.tap();
   const tName = (document.getElementById('checkoutTeacherName')?.value || '').trim();
   const sName = (document.getElementById('checkoutSchoolName')?.value || '').trim();
   const wa = (document.getElementById('checkoutWhatsapp')?.value || '').trim();
   const em = (document.getElementById('checkoutEmail')?.value || '').trim();
-  if (!em && !wa) {
-    showToast('Isi Email atau WhatsApp dulu supaya aktivasi Pro otomatis mengenali pembayaranmu.');
-    document.getElementById('checkoutEmail')?.focus();
-    return;
-  }
   SorakBilling.updateProfile({ teacherName: tName, schoolName: sName, whatsapp: wa, email: em });
   const url = SorakBilling.getCheckoutUrl(SorakApp.selectedPlan, { teacherName: tName, whatsapp: wa, email: em });
-  window.open(url, '_blank', 'noopener');
+  if (anchorEl && anchorEl.setAttribute) anchorEl.setAttribute('href', url);
   const hint = document.getElementById('mayarVerifyHint');
-  if (hint) hint.textContent = 'Setelah scan QRIS selesai di tab Mayar.id, klik tombol hijau di atas untuk aktivasi otomatis.';
+  if (hint) {
+    hint.textContent = (!em && !wa)
+      ? 'Kasir Mayar.id terbuka — setelah bayar, masukkan Email/WA yang dipakai bayar lalu klik tombol hijau di atas.'
+      : 'Kasir Mayar.id terbuka di tab baru — setelah scan QRIS selesai, klik tombol hijau di atas (atau tunggu redirect otomatis).';
+  }
+  return true; // Always allow native <a> navigation — zero popup blocker failures!
+}
+
+function openLiveMayarCheckout() {
+  const anchor = document.getElementById('liveMayarBtn');
+  handleLiveMayarClick(anchor);
+  const url = (anchor && anchor.href) || SorakBilling.getCheckoutUrl(SorakApp.selectedPlan);
+  window.open(url, '_blank', 'noopener');
 }
 
 async function verifyMayarPaymentNow() {
@@ -3150,23 +3161,38 @@ window.addEventListener('DOMContentLoaded', async () => {
   const joinMode = params.get('mode');
   if (joinCode) {
     await ensureStarterPack();
-    const storedRoom = SorakClassroom.loadLiveRoomFromStorage();
-    const room = storedRoom || {
-      code: joinCode,
-      hpMode: joinMode || 'classic',
-      topik: SorakApp.activePack.topik,
-      jenjang: SorakApp.activePack.jenjang,
-      mapel: SorakApp.activePack.mapel,
-      shuffle: true,
-      isPro: SorakBilling.isPro(),
-      questions: SorakApp.activePack.questions.slice(0, 10)
-    };
-    if (joinMode) room.hpMode = joinMode;
+    const cleanJoin = String(joinCode).replace(/[^0-9A-Za-z-]/g, '');
     document.getElementById('topBar').classList.add('hidden');
     document.getElementById('mainWrap').classList.add('hidden');
     document.getElementById('mobileBottomBar').classList.add('hidden');
     const standalone = document.getElementById('standaloneStudentWrap');
     standalone.classList.remove('hidden');
+
+    // First fetch live teacher room across the internet via Cloudflare Durable Objects!
+    let remoteRoom = null;
+    if (SorakClassroom.fetchRemoteRoom) {
+      const stageEl = document.getElementById('standaloneStudentStage');
+      if (stageEl) {
+        stageEl.innerHTML = `<div class="module-card max-w-md mx-auto p-6 text-center"><div class="text-xs font-extrabold text-[#1D4ED8] mb-1">Menghubungkan ke Room ${cleanJoin}...</div><div class="text-xs text-slate-500">Mengambil paket soal langsung dari layar guru...</div></div>`;
+      }
+      remoteRoom = await SorakClassroom.fetchRemoteRoom(cleanJoin);
+    }
+
+    const storedRoom = SorakClassroom.loadLiveRoomFromStorage();
+    const room = remoteRoom
+      || (storedRoom && String(storedRoom.code || '').replace(/\s+/g, '') === cleanJoin ? storedRoom : null)
+      || storedRoom
+      || {
+        code: cleanJoin,
+        hpMode: joinMode || 'classic',
+        topik: SorakApp.activePack.topik,
+        jenjang: SorakApp.activePack.jenjang,
+        mapel: SorakApp.activePack.mapel,
+        shuffle: true,
+        isPro: SorakBilling.isPro(),
+        questions: SorakApp.activePack.questions.slice(0, 10)
+      };
+    if (joinMode) room.hpMode = joinMode;
     SorakClassroom.enterStudentSim(room);
     return;
   }

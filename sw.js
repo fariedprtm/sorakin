@@ -1,7 +1,7 @@
 /* SorakIN. — Offline-First Classroom PWA Service Worker
  * Ensures teachers can still run quiz packs & projector games smoothly even when school Wi-Fi drops mid-lesson.
  */
-const CACHE_NAME = 'sorakin-static-v1-1-1';
+const CACHE_NAME = 'sorakin-static-v1-2-0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -11,20 +11,7 @@ const CORE_ASSETS = [
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/apple-touch-icon.png',
-  './assets/og-sorakin.png',
-  './js/sound.js',
-  './js/fx.js',
-  './js/motion.js',
-  './js/billing.js',
-  './js/curriculumBanks.js',
-  './js/questionEngine2000.js',
-  './js/generator30.js',
-  './js/squad.js',
-  './js/heroAnim.js',
-  './js/storyArt.js',
-  './js/classroom.js',
-  './js/games.js',
-  './js/app.js'
+  './assets/og-sorakin.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -51,35 +38,33 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
 
-  // Network-first for HTML navigation so fresh deploys arrive immediately while still working offline
-  if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
+  // Immutable brand icons/OG images: Stale-While-Revalidate
+  if (url.pathname.startsWith('/assets/')) {
     event.respondWith(
-      fetch(req)
-        .then((res) => {
+      caches.match(req).then((cached) => {
+        const net = fetch(req).then((res) => {
           if (res && res.status === 200) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy));
           }
           return res;
-        })
-        .catch(() => caches.match('./index.html'))
+        }).catch(() => cached);
+        return cached || net;
+      })
     );
     return;
   }
 
-  // Stale-while-revalidate for JS, CSS, and brand assets
+  // HTML, CSS, and JS: ALWAYS Network-First so fresh deploys never mix new HTML with stale JS!
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const networkFetch = fetch(req)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || networkFetch;
-    })
+    fetch(req)
+      .then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(req).then((hit) => hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)))
   );
 });

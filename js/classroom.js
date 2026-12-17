@@ -29,6 +29,261 @@ window.SorakClassroom = (() => {
   let simStandaloneFlag = false;
   let simBuzzerResult = null;
 
+  /* ==================== CLOUDFLARE DURABLE OBJECTS REAL-TIME WEBSOCKET TRANSPORT ==================== */
+  let roomWs = null;
+  let roomWsCode = '';
+  let roomWsRole = '';
+  let roomWsStatus = 'idle'; // 'idle' | 'connecting' | 'live' | 'offline'
+  let roomWsReconnectTimer = null;
+  let roomWsPingTimer = null;
+  let roomWsRetryCount = 0;
+  let roomWsQueue = [];
+  let roomOnlineCounts = { total: 0, teachers: 0, students: 0 };
+
+  function canUseCloudRealtime() {
+    return typeof window !== 'undefined'
+      && typeof WebSocket !== 'undefined'
+      && window.location
+      && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+  }
+
+  function cleanCodeParam(raw) {
+    return String(raw || '').replace(/[^0-9A-Za-z-]/g, '').slice(0, 16);
+  }
+
+  function buildRoomApiUrl(code) {
+    return `${window.location.origin}/api/room/${cleanCodeParam(code)}`;
+  }
+
+  function buildRoomWsUrl(code, role) {
+    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return `${proto}//${window.location.host}/api/room/${cleanCodeParam(code)}?role=${role === 'teacher' ? 'teacher' : 'student'}`;
+  }
+
+  function sendRoomWs(msg) {
+    if (!canUseCloudRealtime()) return false;
+    try {
+      const payload = JSON.stringify(msg);
+      if (roomWs && roomWs.readyState === WebSocket.OPEN) {
+        roomWs.send(payload);
+        return true;
+      }
+      roomWsQueue.push(payload);
+      if (roomWsQueue.length > 30) roomWsQueue.shift();
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  function disconnectRoomSocket() {
+    if (roomWsReconnectTimer) { clearTimeout(roomWsReconnectTimer); roomWsReconnectTimer = null; }
+    if (roomWsPingTimer) { clearInterval(roomWsPingTimer); roomWsPingTimer = null; }
+    if (roomWs) {
+      const old = roomWs;
+      roomWs = null;
+      try { old.onclose = null; old.onerror = null; old.onmessage = null; old.close(); } catch {}
+    }
+    roomWsCode = '';
+    roomWsRole = '';
+    roomWsStatus = 'idle';
+    roomWsQueue = [];
+  }
+
+  function refreshActiveClassroomUI() {
+    if (simOpen) {
+      const target = simStandaloneFlag
+        ? document.getElementById('standaloneStudentStage')
+        : document.getElementById('classroomStage');
+      if (target) drawStudentSim(target, simStandaloneFlag);
+    } else if (typeof SorakApp !== 'undefined' && SorakApp.tab === 'kelas' && SorakApp.kelasMechanism === 'hp') {
+      const stage = document.getElementById('classroomStage');
+      if (stage) drawStudentLink(stage);
+    }
+  }
+
+  function applyRemoteRoomMessage(msg) {
+    if (!msg || typeof msg.type !== 'string') return;
+    if (msg.online) roomOnlineCounts = msg.online;
+
+    if (msg.type === 'PONG' || msg.type === 'ONLINE_COUNT') {
+      if (!simOpen && typeof SorakApp !== 'undefined' && SorakApp.tab === 'kelas' && SorakApp.kelasMechanism === 'hp') {
+        const badge = document.getElementById('liveCloudBadgeText');
+        if (badge) {
+          const lp = loadLivePlayers();
+          badge.textContent = `Cloud Real-Time · ${roomOnlineCounts.students || 0} HP Online · ${lp.length} Murid`;
+        }
+      }
+      return;
+    }
+
+    if (msg.type === 'ROOM_FULL') {
+      if (typeof showToast === 'function') showToast(msg.message || 'Kapasitas room sudah penuh.');
+      return;
+    }
+
+    if (msg.type === 'ROOM_SNAPSHOT') {
+      if (Array.isArray(msg.players)) saveLivePlayers(msg.players);
+      if (Array.isArray(msg.records) && msg.records.length) saveRecords(msg.records);
+      if (msg.buzzer) {
+        try { localStorage.setItem(LIVE_BUZZER_KEY, JSON.stringify(msg.buzzer)); } catch {}
+      }
+      if (msg.room && simStandaloneFlag) {
+        linkPack = msg.room;
+        if (msg.room.hpMode) setHpGameMode(msg.room.hpMode);
+      }
+      refreshActiveClassroomUI();
+      return;
+    }
+
+    if (msg.type === 'PLAYERS_SYNC') {
+      if (Array.isArray(msg.players)) saveLivePlayers(msg.players);
+      if (msg.buzzer) {
+        try { localStorage.setItem(LIVE_BUZZER_KEY, JSON.stringify(msg.buzzer)); } catch {}
+      }
+      refreshActiveClassroomUI();
+      return;
+    }
+
+    if (msg.type === 'NEW_SCORE') {
+      if (Array.isArray(msg.records) && msg.records.length) saveRecords(msg.records);
+      else if (msg.record) {
+        const cur = loadRecords().filter(r => r.id !== msg.record.id);
+        cur.unshift(msg.record);
+        saveRecords(cur);
+      }
+      if (msg.record) onExternalScore(msg.record);
+      return;
+    }
+
+    if (msg.type === 'BUZZER_STATE' || msg.type === 'BUZZER_OPEN' || msg.type === 'BUZZER_LOCKED') {
+      if (msg.session) {
+        try { localStorage.setItem(LIVE_BUZZER_KEY, JSON.stringify(msg.session)); } catch {}
+      }
+      if (msg.type === 'BUZZER_LOCKED' && !simOpen) {
+        if (SorakSound.buzzerLock) SorakSound.buzzerLock(); else SorakSound.bell();
+        if (msg.session && msg.session.winner && typeof showToast === 'function') {
+          const w = msg.session.winner;
+          const tm = (SorakSquad.TEAM_META[w.team] || SorakSquad.TEAM_META.red).name;
+          showToast(`⚡ Sinyal tercepat: ${w.name} (${tm}) — ${(w.reactMs / 1000).toFixed(2)} dtk!`);
+        }
+      }
+      refreshActiveClassroomUI();
+      return;
+    }
+
+    if (msg.type === 'BUZZER_ANSWER_REQ' && !simOpen) {
+      judgeBuzzerOperator(false, Number(msg.optIdx));
+      return;
+    }
+
+    if (msg.type === 'ROOM_RESET') {
+      try { localStorage.setItem(LIVE_PLAYERS_KEY, '[]'); } catch {}
+      if (msg.buzzer) {
+        try { localStorage.setItem(LIVE_BUZZER_KEY, JSON.stringify(msg.buzzer)); } catch {}
+      }
+      refreshActiveClassroomUI();
+    }
+  }
+
+  function connectRoomSocket(code, role = 'teacher') {
+    if (!canUseCloudRealtime()) {
+      roomWsStatus = 'offline';
+      return;
+    }
+    const clean = cleanCodeParam(code || liveRoomCode);
+    if (!clean) return;
+    if (roomWs && roomWsCode === clean && roomWsRole === role && (roomWs.readyState === WebSocket.OPEN || roomWs.readyState === WebSocket.CONNECTING)) {
+      return;
+    }
+    disconnectRoomSocket();
+    roomWsCode = clean;
+    roomWsRole = role;
+    roomWsStatus = 'connecting';
+
+    try {
+      const ws = new WebSocket(buildRoomWsUrl(clean, role));
+      roomWs = ws;
+
+      ws.onopen = () => {
+        roomWsStatus = 'live';
+        roomWsRetryCount = 0;
+        while (roomWsQueue.length > 0 && ws.readyState === WebSocket.OPEN) {
+          ws.send(roomWsQueue.shift());
+        }
+        if (role === 'teacher' && linkPack) {
+          const ent = SorakBilling.getEntitlements ? SorakBilling.getEntitlements() : { maxLivePlayers: 10 };
+          sendRoomWs({
+            type: 'PUBLISH_ROOM',
+            room: {
+              code: clean,
+              hpMode: hpGameMode,
+              topik: linkPack.topik,
+              jenjang: linkPack.jenjang,
+              mapel: linkPack.mapel,
+              shuffle: antiCheatShuffle,
+              isPro: SorakBilling.isPro(),
+              maxPlayers: ent.maxLivePlayers || 10,
+              questions: getPlayable(linkPack)
+            },
+            buzzer: loadBuzzerSession()
+          });
+        }
+        if (roomWsPingTimer) clearInterval(roomWsPingTimer);
+        roomWsPingTimer = setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'PING' }));
+        }, 25000);
+        refreshActiveClassroomUI();
+      };
+
+      ws.onmessage = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.data);
+          applyRemoteRoomMessage(parsed);
+        } catch {}
+      };
+
+      ws.onclose = () => {
+        if (roomWs !== ws) return;
+        roomWs = null;
+        if (roomWsPingTimer) { clearInterval(roomWsPingTimer); roomWsPingTimer = null; }
+        roomWsStatus = 'offline';
+        const delay = Math.min(12000, 1000 * Math.pow(1.6, Math.min(roomWsRetryCount++, 5)));
+        roomWsReconnectTimer = setTimeout(() => {
+          if (roomWsCode === clean) connectRoomSocket(clean, role);
+        }, delay);
+      };
+
+      ws.onerror = () => {
+        roomWsStatus = 'offline';
+      };
+    } catch {
+      roomWsStatus = 'offline';
+    }
+  }
+
+  async function fetchRemoteRoom(code) {
+    const clean = cleanCodeParam(code);
+    if (!clean || !canUseCloudRealtime() || typeof window.fetch !== 'function') return null;
+    try {
+      const res = await window.fetch(buildRoomApiUrl(clean), { cache: 'no-store' });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data && data.exists && data.room) {
+        if (Array.isArray(data.players)) saveLivePlayers(data.players);
+        if (Array.isArray(data.records) && data.records.length) saveRecords(data.records);
+        if (data.buzzer) {
+          try { localStorage.setItem(LIVE_BUZZER_KEY, JSON.stringify(data.buzzer)); } catch {}
+        }
+        if (data.online) roomOnlineCounts = data.online;
+        return data.room;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
   function defaultBuzzerSession() {
     return {
       roomCode: liveRoomCode,
@@ -61,6 +316,7 @@ window.SorakClassroom = (() => {
     const next = { ...session, roomCode: liveRoomCode, updatedAt: Date.now() };
     try { localStorage.setItem(LIVE_BUZZER_KEY, JSON.stringify(next)); } catch {}
     if (liveChannel) liveChannel.postMessage({ type: broadcastType, session: next });
+    sendRoomWs({ type: broadcastType, session: next });
     return next;
   }
 
@@ -289,6 +545,7 @@ window.SorakClassroom = (() => {
     else list.push({ ...update, updatedAt: Date.now() });
     const sorted = saveLivePlayers(list);
     if (liveChannel) liveChannel.postMessage({ type: 'LIVE_TICK', player: update });
+    sendRoomWs({ type: 'PLAYER_PROGRESS', player: update });
     return sorted;
   }
 
@@ -300,6 +557,7 @@ window.SorakClassroom = (() => {
     SorakSound.tap();
     const next = loadLivePlayers().filter(p => p.id !== playerId);
     saveLivePlayers(next);
+    sendRoomWs({ type: 'REMOVE_PLAYER', playerId });
     const stage = document.getElementById('classroomStage');
     if (stage) drawStudentLink(stage);
   }
@@ -309,6 +567,7 @@ window.SorakClassroom = (() => {
     SorakSound.tap();
     try { localStorage.setItem(LIVE_PLAYERS_KEY, '[]'); } catch {}
     saveBuzzerSession(defaultBuzzerSession(), 'BUZZER_STATE');
+    sendRoomWs({ type: 'RESET_ROOM' });
     const stage = document.getElementById('classroomStage');
     if (stage) drawStudentLink(stage);
     showToast('Papan peringkat live & sesi buzzer direset.');
@@ -515,6 +774,7 @@ window.SorakClassroom = (() => {
       });
     }
     if (liveChannel) liveChannel.postMessage({ type: 'NEW_SCORE', record: rec });
+    sendRoomWs({ type: 'SUBMIT_SCORE', record: rec });
     const rank = list.findIndex(r => r.id === rec.id) + 1;
     return { rec, rank, totalStudents: list.length };
   }
@@ -522,18 +782,33 @@ window.SorakClassroom = (() => {
   function publishRoomState(pack) {
     if (!pack) return;
     const playable = getPlayable(pack);
-    try {
-      localStorage.setItem(LIVE_ROOM_KEY, JSON.stringify({
-        code: liveRoomCode,
-        hpMode: hpGameMode,
-        topik: pack.topik,
-        jenjang: pack.jenjang,
-        mapel: pack.mapel,
-        shuffle: antiCheatShuffle,
-        isPro: SorakBilling.isPro(),
-        questions: playable
-      }));
-    } catch {}
+    const ent = SorakBilling.getEntitlements ? SorakBilling.getEntitlements() : { maxLivePlayers: 10 };
+    const roomPayload = {
+      code: liveRoomCode,
+      hpMode: hpGameMode,
+      topik: pack.topik,
+      jenjang: pack.jenjang,
+      mapel: pack.mapel,
+      shuffle: antiCheatShuffle,
+      isPro: SorakBilling.isPro(),
+      maxPlayers: ent.maxLivePlayers || 10,
+      questions: playable
+    };
+    try { localStorage.setItem(LIVE_ROOM_KEY, JSON.stringify(roomPayload)); } catch {}
+
+    // Publish to Cloudflare Durable Objects for real cross-device 40–250 phone sync!
+    if (canUseCloudRealtime()) {
+      const bzSnap = loadBuzzerSession();
+      if (typeof window.fetch === 'function') {
+        window.fetch(buildRoomApiUrl(liveRoomCode), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'PUBLISH_ROOM', room: roomPayload, buzzer: bzSnap })
+        }).catch(() => {});
+      }
+      connectRoomSocket(liveRoomCode, 'teacher');
+      sendRoomWs({ type: 'PUBLISH_ROOM', room: roomPayload, buzzer: bzSnap });
+    }
   }
 
   function onExternalScore(rec) {
@@ -1050,7 +1325,8 @@ window.SorakClassroom = (() => {
     const records = loadRecords();
     const livePlayers = loadLivePlayers();
     const shownPlayers = liveTop5Only ? livePlayers.slice(0, 5) : livePlayers;
-    const shareUrl = `https://sorakin.id/join/${liveRoomCode}`;
+    const liveOrigin = canUseCloudRealtime() ? window.location.origin : 'https://sorakin-2xu.pages.dev';
+    const shareUrl = `${liveOrigin}/?join=${liveRoomCode}${hpGameMode === 'buzzer' ? '&mode=buzzer' : ''}`;
     const localTabUrl = `${window.location.href.split('?')[0]}?join=${liveRoomCode}${hpGameMode === 'buzzer' ? '&mode=buzzer' : ''}`;
     const codeFormatted = formatRoomCode(liveRoomCode);
 
@@ -1080,8 +1356,8 @@ window.SorakClassroom = (() => {
             <div>
               <div class="flex flex-wrap items-center gap-2 mb-1">
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10.5px] font-extrabold">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                  Live Real-Time · ${livePlayers.length} Murid di Room
+                  <span class="w-1.5 h-1.5 rounded-full ${roomWsStatus === 'live' ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400'}"></span>
+                  <span id="liveCloudBadgeText">${roomWsStatus === 'live' ? `Cloud Real-Time · ${roomOnlineCounts.students || 0} HP Online · ${livePlayers.length} Murid` : `Live Real-Time · ${livePlayers.length} Murid di Room`}</span>
                 </span>
                 <span class="px-2.5 py-0.5 rounded-full bg-[#FAF7F2] border border-[#E7E1D6] text-slate-600 text-[10.5px] font-bold">
                   ${playable.length}/${total} Soal · Maks ${ent.maxLivePlayers} Murid
@@ -1547,6 +1823,7 @@ window.SorakClassroom = (() => {
       const base = [...standaloneRoom.questions];
       // In Buzzer AirConsole mode, keep exact question order synced with Teacher Operator's qIdx!
       simQuestions = (standaloneRoom.shuffle && hpGameMode !== 'buzzer') ? base.sort(() => Math.random() - 0.5) : base;
+      connectRoomSocket(liveRoomCode, 'student');
     } else {
       const base = [...getPlayable(linkPack)];
       simQuestions = (antiCheatShuffle && hpGameMode !== 'buzzer') ? base.sort(() => Math.random() - 0.5) : base;
@@ -1575,8 +1852,14 @@ window.SorakClassroom = (() => {
       saveBuzzerSession(st, 'BUZZER_OPEN');
     }
     const payload = { id: simPlayerId || ('phone-' + Date.now()), name: simName || 'Murid', team: simTeam, reactMs };
-    if (isStandalone && liveChannel) {
-      liveChannel.postMessage({ type: 'BUZZER_PRESS_REQ', payload });
+    if (isStandalone) {
+      if (liveChannel) liveChannel.postMessage({ type: 'BUZZER_PRESS_REQ', payload });
+      if (sendRoomWs({ type: 'BUZZER_PRESS_REQ', payload })) {
+        // Let authoritative Durable Object resolve the exact first-arrived phone across all 40+ devices!
+        const target = document.getElementById('standaloneStudentStage');
+        if (target) drawStudentSim(target, true);
+        return;
+      }
     }
     receiveLiveBuzzerPress(payload);
 
@@ -1890,10 +2173,15 @@ window.SorakClassroom = (() => {
         registerBuzzerPhone({ id: simPlayerId, name: simName, team: simTeam });
       }
     }
-    pushLivePlayerProgress({
+    const playerInit = {
       id: simPlayerId, name: simName, color: simTeam === 'red' ? '#D62828' : simTeam === 'blue' ? '#1D4ED8' : '#475569', team: simTeam,
       correct: 0, wrong: 0, total: simQuestions.length, streak: 0, points: 0, lastReactMs: 0, lastPick: 0, qResults: [], done: false
-    });
+    };
+    if (isStandalone) {
+      connectRoomSocket(liveRoomCode, 'student');
+      sendRoomWs({ type: 'JOIN_STUDENT', player: playerInit });
+    }
+    pushLivePlayerProgress(playerInit);
     const target = isStandalone ? document.getElementById('standaloneStudentStage') : document.getElementById('classroomStage');
     drawStudentSim(target, isStandalone);
   }
@@ -1902,7 +2190,8 @@ window.SorakClassroom = (() => {
     // Real Remote Phone in Buzzer AirConsole mode: submit choice straight to Teacher Operator!
     if (hpGameMode === 'buzzer' && isStandalone) {
       if (liveChannel) liveChannel.postMessage({ type: 'BUZZER_ANSWER_REQ', optIdx: i });
-      judgeBuzzerOperator(false, i);
+      const sentRemote = sendRoomWs({ type: 'BUZZER_ANSWER_REQ', optIdx: i, playerId: simPlayerId });
+      if (!sentRemote) judgeBuzzerOperator(false, i);
       const target = document.getElementById('standaloneStudentStage');
       if (target) drawStudentSim(target, true);
       return;
@@ -3103,7 +3392,7 @@ window.SorakClassroom = (() => {
   return {
     resetScores, getScores, addTeamScore, getActiveTeam, setActiveTeamValue, setTeam,
     ensureValidActiveTeam, advanceActiveTeam, getPlayable, renderScoreBar, renderViralBadge, logMatchResult,
-    confettiBurst, loadLiveRoomFromStorage, getLiveRecords, getMatchHistory,
+    confettiBurst, loadLiveRoomFromStorage, fetchRemoteRoom, connectRoomSocket, disconnectRoomSocket, getLiveRecords, getMatchHistory,
     mountStudentLink, updateInviteDraft, resetInviteDraft, toggleAntiCheat,
     getLiveRoomCode, getFormattedRoomCode, setHpGameMode,
     openBuzzerRoundOperator, toggleBuzzerOperatorKey, receiveLiveBuzzerPress, simulateTeamBuzzerSignal, judgeBuzzerOperator, nextBuzzerRoundOperator, loadBuzzerSession,

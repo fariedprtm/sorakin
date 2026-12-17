@@ -360,6 +360,19 @@ html.dark .pricing-btn-primary {
 html.dark .pricing-btn-primary:hover {
   background-color: #FFFFFF !important;
 }
+html.dark #verifyMayarBtn {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(16, 185, 129, 0.36) !important;
+  color: #6EE7B7 !important;
+}
+html.dark #verifyMayarBtn:hover {
+  background-color: rgba(16, 185, 129, 0.22) !important;
+  border-color: rgba(110, 231, 183, 0.55) !important;
+}
+html.dark #liveMayarSummaryBox {
+  background-color: #14171D !important;
+  border-color: #282E3A !important;
+}
 html.dark .hero-dot.bg-slate-900 {
   background-color: #F3F4F6 !important;
 }

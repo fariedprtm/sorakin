@@ -12,6 +12,7 @@ export async function onRequestGet(context) {
     ok: true,
     service: 'sorakin-billing-api',
     kvBound: Boolean(env.LICENSES_KV),
+    realtimeBound: Boolean(env.CLASSROOM_ROOMS),
     webhookConfigured: Boolean(env.MAYAR_WEBHOOK_TOKEN),
     signingConfigured: Boolean(env.LICENSE_SIGNING_SECRET),
     liveMayarLinksConfigured: hasLiveLinks,
