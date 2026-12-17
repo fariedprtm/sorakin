@@ -2943,9 +2943,17 @@ function resetDemoToFree() {
 }
 
 /* ==================== QUIET-LUXURY PRICING + SEAMLESS QRIS ==================== */
+function setPaywallShellSize(compact = false) {
+  const shell = document.getElementById('paywallShell');
+  if (!shell) return;
+  shell.classList.toggle('max-w-lg', compact);
+  shell.classList.toggle('max-w-[960px]', !compact);
+}
+
 function openPaywallSheet() {
   SorakSound.tap();
   const sheet = document.getElementById('paywallModal');
+  setPaywallShellSize(false);
   document.getElementById('paywallStepOffer').classList.remove('hidden');
   document.getElementById('paywallStepQRIS').classList.add('hidden');
   document.getElementById('paywallStepSuccess').classList.add('hidden');
@@ -3012,6 +3020,7 @@ function goToQrisCheckout() {
     liveLink.href = SorakBilling.getCheckoutUrl ? SorakBilling.getCheckoutUrl(plan.id, acc) : plan.mayarUrl;
     liveLink.classList.toggle('hidden', liveReady);
   }
+  setPaywallShellSize(true);
   document.getElementById('paywallStepOffer').classList.add('hidden');
   document.getElementById('paywallStepQRIS').classList.remove('hidden');
 }
@@ -3048,6 +3057,7 @@ async function submitRestoreLicense() {
     if (msg) msg.textContent = '';
     const receipt = document.getElementById('successReceiptInfo');
     if (receipt) receipt.textContent = `${res.acc.planName} terverifikasi resmi (${res.acc.invoiceNo}${res.acc.licenseCode ? ' · Kode: ' + res.acc.licenseCode : ''})`;
+    setPaywallShellSize(true);
     document.getElementById('paywallStepOffer').classList.add('hidden');
     document.getElementById('paywallStepQRIS').classList.add('hidden');
     document.getElementById('paywallStepSuccess').classList.remove('hidden');
@@ -3109,6 +3119,7 @@ async function verifyMayarPaymentNow() {
 }
 
 function backToPlanOffer() {
+  setPaywallShellSize(false);
   document.getElementById('paywallStepQRIS').classList.add('hidden');
   document.getElementById('paywallStepOffer').classList.remove('hidden');
 }

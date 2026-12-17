@@ -1,7 +1,7 @@
 /* SorakIN. — Offline-First Classroom PWA Service Worker
  * Ensures teachers can still run quiz packs & projector games smoothly even when school Wi-Fi drops mid-lesson.
  */
-const CACHE_NAME = 'sorakin-static-v1-2-0';
+const CACHE_NAME = 'sorakin-static-v1-2-1';
 const CORE_ASSETS = [
   './',
   './index.html',

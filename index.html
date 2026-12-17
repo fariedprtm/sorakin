@@ -36,7 +36,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
 
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="styles.css?v=1.2.0" />
+  <link rel="stylesheet" href="styles.css?v=1.2.1" />
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -527,12 +527,12 @@
   </nav>
 
   <!-- ==================== MODAL: QUIET-LUXURY PRICING (CLAUDE × GOOGLE ONE × CHATGPT × BLOOMBERG STANDARD) ==================== -->
-  <div id="paywallModal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm items-end sm:items-center justify-center p-0 sm:p-5">
-    <div class="pricing-shell bg-white w-full max-w-[960px] rounded-t-3xl sm:rounded-3xl border border-[#E5E7EB] max-h-[94vh] overflow-y-auto shadow-2xl">
+  <div id="paywallModal" onclick="if (event.target === this) closePaywallSheet()" class="no-print hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm items-end sm:items-center justify-center p-0 sm:p-5">
+    <div id="paywallShell" class="pricing-shell relative bg-white w-full max-w-[960px] rounded-t-3xl sm:rounded-3xl border border-[#E5E7EB] max-h-[94vh] overflow-y-auto shadow-2xl transition-all duration-200">
+      <button type="button" onclick="closePaywallSheet()" aria-label="Tutup" class="absolute top-4 right-4 sm:top-5 sm:right-5 z-20 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 font-bold text-sm cursor-pointer transition flex items-center justify-center">✕</button>
 
       <!-- STEP 1: EDITORIAL 3-COLUMN SIDE-BY-SIDE PRICING -->
-      <div id="paywallStepOffer" class="relative p-6 sm:p-9">
-        <button type="button" onclick="closePaywallSheet()" aria-label="Tutup" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 font-bold text-sm cursor-pointer transition flex items-center justify-center">✕</button>
+      <div id="paywallStepOffer" class="p-6 sm:p-9">
         <div class="text-center max-w-xl mx-auto mb-7 pr-8 sm:pr-0">
           <h3 class="font-display text-2xl sm:text-[28px] font-extrabold text-slate-900 tracking-tight leading-tight">
             Pilih Paket yang Tumbuh Bersama Kelasmu
@@ -688,8 +688,8 @@
 
       <!-- STEP 2: SEAMLESS QRIS (Tight Centered Column) -->
       <div id="paywallStepQRIS" class="hidden p-6 sm:p-8 max-w-md mx-auto">
-        <div class="flex items-center justify-between mb-4">
-          <button type="button" onclick="backToPlanOffer()" class="text-xs font-extrabold text-slate-500 cursor-pointer">← Ganti Paket</button>
+        <div class="flex items-center justify-between gap-2 mb-4 pr-9">
+          <button type="button" onclick="backToPlanOffer()" class="text-xs font-extrabold text-slate-500 hover:text-slate-900 cursor-pointer transition">← Ganti Paket</button>
           <span class="text-xs font-extrabold text-[#1D4ED8]">Pembayaran QRIS Instan</span>
         </div>
 
@@ -784,7 +784,7 @@
   </div>
 
   <!-- ==================== MODAL: EDIT PROFIL GURU, FOTO & CRM PENGINGAT ==================== -->
-  <div id="profileModal" class="no-print hidden fixed inset-0 z-[70] bg-slate-950/65 backdrop-blur-xs items-end sm:items-center justify-center p-0 sm:p-4">
+  <div id="profileModal" onclick="if (event.target === this) closeProfileModal()" class="no-print hidden fixed inset-0 z-[70] bg-slate-950/65 backdrop-blur-xs items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl border border-[#E7E1D6] max-h-[94vh] overflow-y-auto anim-in">
       <div class="school-bar"><div class="b-red"></div><div class="b-blue"></div><div class="b-gray"></div></div>
       <div class="p-5 sm:p-6 space-y-4">
@@ -889,7 +889,7 @@
   </div>
 
   <!-- ==================== MODAL: KELOLA LANGGANAN & PEMBATALAN ETIS (SPOTIFY / GOOGLE GRADE) ==================== -->
-  <div id="subscriptionModal" class="no-print hidden fixed inset-0 z-[72] bg-slate-950/65 backdrop-blur-xs items-end sm:items-center justify-center p-0 sm:p-4">
+  <div id="subscriptionModal" onclick="if (event.target === this) closeSubscriptionModal()" class="no-print hidden fixed inset-0 z-[72] bg-slate-950/65 backdrop-blur-xs items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-[#E7E1D6] max-h-[94vh] overflow-y-auto anim-in">
       <div class="school-bar"><div class="b-red"></div><div class="b-blue"></div><div class="b-gray"></div></div>
       <div id="subscriptionModalBody" class="p-5 sm:p-6 space-y-4"></div>
@@ -897,7 +897,7 @@
   </div>
 
   <!-- ==================== MODAL: PENGATURAN MESIN AI LIVE (GEMINI API / WORKER) ==================== -->
-  <div id="aiConfigModal" class="no-print hidden fixed inset-0 z-[75] bg-slate-950/65 backdrop-blur-xs items-end sm:items-center justify-center p-0 sm:p-4">
+  <div id="aiConfigModal" onclick="if (event.target === this) closeAIConfigModal()" class="no-print hidden fixed inset-0 z-[75] bg-slate-950/65 backdrop-blur-xs items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-[#E7E1D6] overflow-hidden anim-in">
       <div class="school-bar"><div class="b-red"></div><div class="b-blue"></div><div class="b-gray"></div></div>
       <div class="p-5 sm:p-6 space-y-4">
@@ -944,33 +944,33 @@
   </div>
 
   <!-- ==================== MODAL: WORLD CUP MATCHDAY LINE-UP (TIM MERAH VS TIM BIRU) ==================== -->
-  <div id="lineupModal" class="no-print hidden fixed inset-0 z-[70] bg-slate-950/75 backdrop-blur-sm items-end sm:items-center justify-center p-0 sm:p-4">
+  <div id="lineupModal" onclick="if (event.target === this && typeof SorakSquad !== 'undefined' && SorakSquad.closeMatchLineup) SorakSquad.closeMatchLineup()" class="no-print hidden fixed inset-0 z-[70] bg-slate-950/75 backdrop-blur-sm items-end sm:items-center justify-center p-0 sm:p-4">
     <div id="lineupModalBody" class="w-full max-w-2xl max-h-[92vh] overflow-y-auto anim-in"></div>
   </div>
 
   <!-- ==================== TOP-LEVEL PORTAL MODAL: KOTAK MISTERI (ALWAYS 100% VIEWPORT-CENTERED!) ==================== -->
-  <div id="boxModal" class="no-print hidden fixed inset-0 z-[92] bg-slate-950/65 backdrop-blur-xs items-center justify-center p-4">
+  <div id="boxModal" onclick="if (event.target === this && typeof SorakClassroom !== 'undefined' && SorakClassroom.closeBoxModal) SorakClassroom.closeBoxModal()" class="no-print hidden fixed inset-0 z-[92] bg-slate-950/65 backdrop-blur-xs items-center justify-center p-4">
     <div id="boxModalCard" class="module-card max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6"></div>
   </div>
 
   <!-- ==================== FULL PACK MANUAL QUESTION EDITOR STUDIO (SILVER+ EDIT ALL Q, GOLD+ ADD/DELETE!) ==================== -->
-  <div id="packEditorModal" class="no-print hidden fixed inset-0 z-[88] bg-slate-950/70 backdrop-blur-xs items-center justify-center p-2 sm:p-5">
+  <div id="packEditorModal" onclick="if (event.target === this) closePackEditor()" class="no-print hidden fixed inset-0 z-[88] bg-slate-950/70 backdrop-blur-xs items-center justify-center p-2 sm:p-5">
     <div id="packEditorDialog" class="bg-white w-full max-w-4xl h-[92vh] rounded-3xl border border-[#E7E1D6] shadow-2xl flex flex-col overflow-hidden"></div>
   </div>
 
-  <script src="js/sound.js?v=1.2.0"></script>
-  <script src="js/fx.js?v=1.2.0"></script>
-  <script src="js/motion.js?v=1.2.0"></script>
-  <script src="js/billing.js?v=1.2.0"></script>
-  <script src="js/curriculumBanks.js?v=1.2.0"></script>
-  <script src="js/questionEngine2000.js?v=1.2.0"></script>
-  <script src="js/generator30.js?v=1.2.0"></script>
-  <script src="js/squad.js?v=1.2.0"></script>
-  <script src="js/heroAnim.js?v=1.2.0"></script>
-  <script src="js/storyArt.js?v=1.2.0"></script>
-  <script src="js/classroom.js?v=1.2.0"></script>
-  <script src="js/games.js?v=1.2.0"></script>
-  <script src="js/app.js?v=1.2.0"></script>
+  <script src="js/sound.js?v=1.2.1"></script>
+  <script src="js/fx.js?v=1.2.1"></script>
+  <script src="js/motion.js?v=1.2.1"></script>
+  <script src="js/billing.js?v=1.2.1"></script>
+  <script src="js/curriculumBanks.js?v=1.2.1"></script>
+  <script src="js/questionEngine2000.js?v=1.2.1"></script>
+  <script src="js/generator30.js?v=1.2.1"></script>
+  <script src="js/squad.js?v=1.2.1"></script>
+  <script src="js/heroAnim.js?v=1.2.1"></script>
+  <script src="js/storyArt.js?v=1.2.1"></script>
+  <script src="js/classroom.js?v=1.2.1"></script>
+  <script src="js/games.js?v=1.2.1"></script>
+  <script src="js/app.js?v=1.2.1"></script>
   <script>
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       window.addEventListener('load', () => {
