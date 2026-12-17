@@ -2994,11 +2994,15 @@ function goToQrisCheckout() {
   document.getElementById('qrisAmountLabel').textContent = plan.priceFmt;
   const liveReady = SorakBilling.isLivePaymentReady && SorakBilling.isLivePaymentReady();
   const liveWrap = document.getElementById('mayarLiveControls');
+  const liveSummary = document.getElementById('liveMayarSummaryBox');
+  const placeholderQr = document.getElementById('placeholderQrBox');
   const simBtn = document.getElementById('simQrisBtn');
   const liveLink = document.getElementById('liveMayarLink');
   const hintEl = document.getElementById('mayarVerifyHint');
   if (hintEl) hintEl.textContent = '';
   if (liveWrap) liveWrap.classList.toggle('hidden', !liveReady);
+  if (liveSummary) liveSummary.classList.toggle('hidden', !liveReady);
+  if (placeholderQr) placeholderQr.classList.toggle('hidden', liveReady);
   if (simBtn) simBtn.classList.toggle('hidden', liveReady);
   if (liveLink) {
     liveLink.href = SorakBilling.getCheckoutUrl ? SorakBilling.getCheckoutUrl(plan.id, acc) : plan.mayarUrl;
