@@ -369,7 +369,8 @@ html.dark #verifyMayarBtn:hover {
   background-color: rgba(16, 185, 129, 0.22) !important;
   border-color: rgba(110, 231, 183, 0.55) !important;
 }
-html.dark #liveMayarSummaryBox {
+html.dark #liveMayarSummaryBox,
+html.dark #kycPendingSummaryBox {
   background-color: #14171D !important;
   border-color: #282E3A !important;
 }

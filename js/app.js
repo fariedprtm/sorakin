@@ -3032,20 +3032,29 @@ function goToQrisCheckout() {
   document.getElementById('qrisPlanLabel').textContent = plan.name;
   document.getElementById('qrisAmountLabel').textContent = plan.priceFmt;
   const liveReady = SorakBilling.isLivePaymentReady && SorakBilling.isLivePaymentReady();
+  const kycPending = Boolean(liveReady && SorakBilling.isMayarKycPending && SorakBilling.isMayarKycPending());
   const liveWrap = document.getElementById('mayarLiveControls');
   const liveSummary = document.getElementById('liveMayarSummaryBox');
+  const kycSummary = document.getElementById('kycPendingSummaryBox');
+  const kycWrap = document.getElementById('kycPendingControls');
   const placeholderQr = document.getElementById('placeholderQrBox');
   const simBtn = document.getElementById('simQrisBtn');
   const liveLink = document.getElementById('liveMayarLink');
   const hintEl = document.getElementById('mayarVerifyHint');
   if (hintEl) hintEl.textContent = '';
-  if (liveWrap) liveWrap.classList.toggle('hidden', !liveReady);
-  if (liveSummary) liveSummary.classList.toggle('hidden', !liveReady);
+  if (kycSummary) kycSummary.classList.toggle('hidden', !kycPending);
+  if (kycWrap) kycWrap.classList.toggle('hidden', !kycPending);
+  if (liveWrap) liveWrap.classList.toggle('hidden', !liveReady || kycPending);
+  if (liveSummary) liveSummary.classList.toggle('hidden', !liveReady || kycPending);
   if (placeholderQr) placeholderQr.classList.toggle('hidden', liveReady);
   if (simBtn) simBtn.classList.toggle('hidden', liveReady);
   const liveBtn = document.getElementById('liveMayarBtn');
   if (liveBtn) {
     liveBtn.href = SorakBilling.getCheckoutUrl ? SorakBilling.getCheckoutUrl(plan.id, acc) : plan.mayarUrl;
+  }
+  const earlyBtn = document.getElementById('earlyAccessMailBtn');
+  if (earlyBtn) {
+    earlyBtn.href = buildEarlyAccessMailto(plan, acc);
   }
   if (liveLink) {
     liveLink.href = SorakBilling.getCheckoutUrl ? SorakBilling.getCheckoutUrl(plan.id, acc) : plan.mayarUrl;
@@ -3095,6 +3104,38 @@ async function submitRestoreLicense() {
   } else {
     if (msg) msg.textContent = res.message || 'Lisensi aktif belum ditemukan untuk data tersebut.';
   }
+}
+
+function buildEarlyAccessMailto(plan, info = {}) {
+  const subj = `Akses Awal SorakIN. ${plan?.name || 'Pro'} (Uji Coba 14 Hari)`;
+  const body = [
+    'Halo Tim SorakIN.,',
+    '',
+    `Saya ingin mengajukan Akses Awal Pro (Gratis 14 Hari) untuk paket ${plan?.name || 'SorakIN Pro'}:`,
+    `- Nama Guru: ${info.teacherName || '-'}`,
+    `- Sekolah: ${info.schoolName || '-'}`,
+    `- Email: ${info.email || '-'}`,
+    `- WhatsApp: ${info.whatsapp || '-'}`,
+    '',
+    'Terima kasih.'
+  ].join('\n');
+  return `mailto:fariedprtm@gmail.com?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+}
+
+function handleEarlyAccessClick(anchorEl) {
+  SorakSound.tap();
+  const plan = SorakBilling.PLANS[SorakApp.selectedPlan];
+  const info = {
+    teacherName: (document.getElementById('checkoutTeacherName')?.value || '').trim(),
+    schoolName: (document.getElementById('checkoutSchoolName')?.value || '').trim(),
+    whatsapp: (document.getElementById('checkoutWhatsapp')?.value || '').trim(),
+    email: (document.getElementById('checkoutEmail')?.value || '').trim()
+  };
+  SorakBilling.updateProfile(info);
+  if (anchorEl && anchorEl.setAttribute) {
+    anchorEl.setAttribute('href', buildEarlyAccessMailto(plan, info));
+  }
+  return true;
 }
 
 function handleLiveMayarClick(anchorEl) {
