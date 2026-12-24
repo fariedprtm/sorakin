@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://sorakin.id/sitemap.xml
+Sitemap: https://sorakin-2xu.pages.dev/sitemap.xml

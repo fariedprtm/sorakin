@@ -1603,7 +1603,8 @@ window.SorakClassroom = (() => {
   function resetInviteDraft() {
     if (!linkPack) return;
     SorakSound.tap();
-    const shareUrl = `https://sorakin.id/m/${liveRoomCode}`;
+    const liveOrigin = canUseCloudRealtime() ? window.location.origin : 'https://sorakin-2xu.pages.dev';
+    const shareUrl = `${liveOrigin}/?room=${liveRoomCode}`;
     customInviteDraft = getDefaultInviteText(linkPack, shareUrl);
     const ta = document.getElementById('customInviteMsg');
     if (ta) ta.value = customInviteDraft;
@@ -3246,6 +3247,13 @@ window.SorakClassroom = (() => {
                 </div>
               `).join('')}
             </div>
+          </div>
+        ` : ''}
+
+        ${!SorakBilling.isPro() ? `
+          <div class="mt-8 pt-3 border-t border-slate-200 flex items-center justify-between text-[9.5px] text-slate-400">
+            <span>Disusun dengan <b class="text-slate-500">SorakIN.</b> — Ruang Kuis &amp; Gim Kelas Indonesia</span>
+            <span>sorakin-2xu.pages.dev</span>
           </div>
         ` : ''}
       </div>
