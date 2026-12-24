@@ -8,6 +8,13 @@ export async function onRequestGet(context) {
     || (env.MAYAR_LINK_DIAMOND && env.MAYAR_LINK_DIAMOND.trim())
   );
 
+  let lastWebhook = null;
+  if (env.LICENSES_KV) {
+    try {
+      lastWebhook = await env.LICENSES_KV.get('_meta:last_webhook', { type: 'json' });
+    } catch {}
+  }
+
   return jsonResponse({
     ok: true,
     service: 'sorakin-billing-api',
@@ -16,6 +23,7 @@ export async function onRequestGet(context) {
     webhookConfigured: Boolean(env.MAYAR_WEBHOOK_TOKEN),
     signingConfigured: Boolean(env.LICENSE_SIGNING_SECRET),
     liveMayarLinksConfigured: hasLiveLinks,
+    lastWebhook,
     timestamp: new Date().toISOString()
   });
 }

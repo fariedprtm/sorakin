@@ -2943,6 +2943,37 @@ function resetDemoToFree() {
 }
 
 /* ==================== QUIET-LUXURY PRICING + SEAMLESS QRIS ==================== */
+function openJoinRoomModal() {
+  SorakSound.tap();
+  const m = document.getElementById('joinRoomModal');
+  if (!m) return;
+  m.classList.remove('hidden');
+  m.classList.add('flex');
+  const inp = document.getElementById('quickJoinCodeInput');
+  if (inp) { inp.value = ''; setTimeout(() => inp.focus(), 40); }
+}
+
+function closeJoinRoomModal() {
+  const m = document.getElementById('joinRoomModal');
+  if (!m) return;
+  m.classList.add('hidden');
+  m.classList.remove('flex');
+}
+
+function submitJoinRoomCode(ev) {
+  if (ev) ev.preventDefault();
+  const inp = document.getElementById('quickJoinCodeInput');
+  const clean = String(inp?.value || '').replace(/\D/g, '').slice(0, 8);
+  if (clean.length < 4) {
+    showToast('Masukkan 6 digit kode room dari layar guru ya.');
+    if (inp) inp.focus();
+    return;
+  }
+  SorakSound.tap();
+  closeJoinRoomModal();
+  window.location.href = `${window.location.pathname}?join=${encodeURIComponent(clean)}`;
+}
+
 function setPaywallShellSize(compact = false) {
   const shell = document.getElementById('paywallShell');
   if (!shell) return;
@@ -3190,8 +3221,31 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
 
     const storedRoom = SorakClassroom.loadLiveRoomFromStorage();
+    const matchedLocal = (storedRoom && String(storedRoom.code || '').replace(/\s+/g, '') === cleanJoin) ? storedRoom : null;
+    const isOnlineCloud = window.location.protocol === 'https:';
+    if (!remoteRoom && !matchedLocal && isOnlineCloud) {
+      const stageEl = document.getElementById('standaloneStudentStage');
+      if (stageEl) {
+        stageEl.innerHTML = `
+          <div class="module-card max-w-md mx-auto p-6 text-center space-y-4 anim-in">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF1F2] border border-[#FECDD3] text-[#D62828] text-[11px] font-extrabold">
+              Room ${cleanJoin} Belum Aktif
+            </div>
+            <h2 class="font-display text-xl font-extrabold text-slate-900">Kode Room Tidak Ditemukan</h2>
+            <p class="text-xs text-slate-500 leading-relaxed">Pastikan Guru sudah membuka <b>Mode HP Murid</b> di proyektor, lalu cek ulang 6 digit kodenya di bawah.</p>
+            <form onsubmit="event.preventDefault(); const c=String(document.getElementById('retryJoinCodeInp').value||'').replace(/\\D/g,''); if(c.length>=4) window.location.href='?join='+encodeURIComponent(c);" class="space-y-2.5">
+              <input id="retryJoinCodeInp" type="text" inputmode="numeric" value="${cleanJoin}" class="w-full rounded-xl border border-[#DFDCD3] bg-[#FFFDF9] px-4 py-2.5 font-display text-xl font-extrabold tracking-[0.2em] text-center outline-none focus:border-[#1D4ED8]" />
+              <div class="flex gap-2">
+                <a href="./" class="flex-1 py-2.5 rounded-xl border border-[#DFDCD3] bg-white text-slate-700 text-xs font-extrabold no-underline">Beranda</a>
+                <button type="submit" class="btn-tactile flex-1 py-2.5 rounded-xl bg-[#131722] text-white text-xs font-extrabold cursor-pointer">Coba Lagi →</button>
+              </div>
+            </form>
+          </div>`;
+      }
+      return;
+    }
     const room = remoteRoom
-      || (storedRoom && String(storedRoom.code || '').replace(/\s+/g, '') === cleanJoin ? storedRoom : null)
+      || matchedLocal
       || storedRoom
       || {
         code: cleanJoin,
@@ -3261,6 +3315,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (ev.ctrlKey && ev.shiftKey && (ev.key === 'A' || ev.key === 'a')) openAIConfigModal();
     if (ev.key === 'Escape') {
       closePaywallSheet();
+      closeJoinRoomModal();
       closeProfileModal();
       closeSubscriptionModal();
       closeAIConfigModal();

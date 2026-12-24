@@ -197,7 +197,11 @@ export class ClassroomRoom extends DurableObject {
       if (msg.type === 'PUBLISH_ROOM' && msg.room) {
         const cleanRoom = { ...msg.room, updatedAt: Date.now() };
         this.putJson('room', cleanRoom);
-        if (msg.buzzer) this.putJson('buzzer', { ...defaultBuzzer(cleanRoom.code), ...msg.buzzer, roomCode: cleanRoom.code });
+        if (msg.buzzer) {
+          const nextBz = { ...defaultBuzzer(cleanRoom.code), ...msg.buzzer, roomCode: cleanRoom.code };
+          if (nextBz.status === 'open') nextBz.openedAt = Date.now();
+          this.putJson('buzzer', nextBz);
+        }
         const snap = this.getFullSnapshot(cleanRoom.code);
         this.broadcast({ type: 'ROOM_SNAPSHOT', ...snap });
         return;
@@ -304,6 +308,10 @@ export class ClassroomRoom extends DurableObject {
       if (msg.type === 'BUZZER_STATE' || msg.type === 'BUZZER_OPEN' || msg.type === 'BUZZER_LOCKED') {
         if (msg.session) {
           const next = { ...msg.session, updatedAt: Date.now() };
+          // Stamp authoritative server clock on round open so 40+ phones have zero clock-skew!
+          if (msg.type === 'BUZZER_OPEN' || (next.status === 'open' && !next.winner)) {
+            next.openedAt = Date.now();
+          }
           this.putJson('buzzer', next);
           this.broadcast({ type: msg.type, session: next }, ws);
         }

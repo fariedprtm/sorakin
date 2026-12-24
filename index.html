@@ -36,7 +36,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
 
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="styles.css?v=1.2.1" />
+  <link rel="stylesheet" href="styles.css?v=1.3.0" />
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -129,8 +129,11 @@
         <button type="button" id="dnav-akun" onclick="switchTab('akun')" class="relative z-10 px-4 py-2 rounded-xl text-xs font-extrabold text-slate-600 hover:text-slate-900 cursor-pointer transition-colors">Akun</button>
       </nav>
 
-      <!-- Right CTA + Tactile Dark/Light Mode Toggle (AturJadwal-inspired Craft!) -->
+      <!-- Right CTA + Quick Student Room Code Entry + Tactile Dark/Light Mode Toggle -->
       <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="openJoinRoomModal()" class="btn-tactile px-3 py-2 rounded-xl bg-white border border-[#E7E1D6] hover:border-[#1D4ED8] text-slate-700 hover:text-[#1D4ED8] text-xs font-extrabold cursor-pointer whitespace-nowrap" title="Gabung room kelas pakai 6 digit kode">
+          Kode Room
+        </button>
         <button type="button" id="headerPlanBtn" onclick="handleHeaderPlanClick()" class="btn-tactile px-3.5 py-2 rounded-xl bg-[#D62828] hover:bg-[#A61B1B] text-white text-xs font-extrabold cursor-pointer whitespace-nowrap">
           Mulai Pro · Rp 14.999
         </button>
@@ -751,7 +754,7 @@
         </div>
 
         <div id="mayarLiveControls" class="relative z-10 space-y-2 mb-2">
-          <a id="liveMayarBtn" href="https://sorakin.myr.id/pl/sorakin-gold-1-semester" target="_blank" rel="noopener noreferrer" onclick="return handleLiveMayarClick(this)" class="pricing-btn-primary btn-tactile flex items-center justify-center w-full py-3.5 rounded-xl font-extrabold text-xs sm:text-sm cursor-pointer no-underline">
+          <a id="liveMayarBtn" href="https://sorakin.myr.id/pl/sorakin-gold-1-semester/" target="_blank" rel="noopener noreferrer" onclick="return handleLiveMayarClick(this)" class="pricing-btn-primary btn-tactile flex items-center justify-center w-full py-3.5 rounded-xl font-extrabold text-xs sm:text-sm cursor-pointer no-underline">
             Bayar QRIS Resmi via Mayar.id ↗
           </a>
           <button type="button" id="verifyMayarBtn" onclick="verifyMayarPaymentNow()" class="w-full py-3 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-extrabold text-xs cursor-pointer transition">
@@ -953,24 +956,41 @@
     <div id="boxModalCard" class="module-card max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6"></div>
   </div>
 
+  <!-- ==================== QUICK MODAL: STUDENT JOIN BY 6-DIGIT ROOM CODE ==================== -->
+  <div id="joinRoomModal" onclick="if (event.target === this) closeJoinRoomModal()" class="no-print hidden fixed inset-0 z-[78] bg-slate-950/70 backdrop-blur-sm items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="pricing-shell relative bg-white w-full max-w-sm rounded-t-3xl sm:rounded-3xl border border-[#E5E7EB] p-6 shadow-2xl">
+      <button type="button" onclick="closeJoinRoomModal()" aria-label="Tutup" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 font-bold text-sm cursor-pointer transition flex items-center justify-center">✕</button>
+      <div class="mb-4 pr-8">
+        <h3 class="font-display text-lg font-extrabold text-slate-900">Masuk Room Kelas</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Ketik 6 digit kode yang tampil di proyektor guru.</p>
+      </div>
+      <form onsubmit="submitJoinRoomCode(event)" class="space-y-3">
+        <input id="quickJoinCodeInput" type="text" inputmode="numeric" maxlength="9" placeholder="Contoh: 482 910" class="w-full rounded-xl border border-[#DFDCD3] bg-[#FFFDF9] px-4 py-3 font-display text-2xl font-extrabold tracking-[0.2em] text-center text-slate-900 outline-none focus:border-[#1D4ED8]" />
+        <button type="submit" class="pricing-btn-primary btn-tactile w-full py-3 rounded-xl font-extrabold text-xs sm:text-sm cursor-pointer">
+          Gabung Sekarang →
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== FULL PACK MANUAL QUESTION EDITOR STUDIO (SILVER+ EDIT ALL Q, GOLD+ ADD/DELETE!) ==================== -->
   <div id="packEditorModal" onclick="if (event.target === this) closePackEditor()" class="no-print hidden fixed inset-0 z-[88] bg-slate-950/70 backdrop-blur-xs items-center justify-center p-2 sm:p-5">
     <div id="packEditorDialog" class="bg-white w-full max-w-4xl h-[92vh] rounded-3xl border border-[#E7E1D6] shadow-2xl flex flex-col overflow-hidden"></div>
   </div>
 
-  <script src="js/sound.js?v=1.2.1"></script>
-  <script src="js/fx.js?v=1.2.1"></script>
-  <script src="js/motion.js?v=1.2.1"></script>
-  <script src="js/billing.js?v=1.2.1"></script>
-  <script src="js/curriculumBanks.js?v=1.2.1"></script>
-  <script src="js/questionEngine2000.js?v=1.2.1"></script>
-  <script src="js/generator30.js?v=1.2.1"></script>
-  <script src="js/squad.js?v=1.2.1"></script>
-  <script src="js/heroAnim.js?v=1.2.1"></script>
-  <script src="js/storyArt.js?v=1.2.1"></script>
-  <script src="js/classroom.js?v=1.2.1"></script>
-  <script src="js/games.js?v=1.2.1"></script>
-  <script src="js/app.js?v=1.2.1"></script>
+  <script src="js/sound.js?v=1.3.0"></script>
+  <script src="js/fx.js?v=1.3.0"></script>
+  <script src="js/motion.js?v=1.3.0"></script>
+  <script src="js/billing.js?v=1.3.0"></script>
+  <script src="js/curriculumBanks.js?v=1.3.0"></script>
+  <script src="js/questionEngine2000.js?v=1.3.0"></script>
+  <script src="js/generator30.js?v=1.3.0"></script>
+  <script src="js/squad.js?v=1.3.0"></script>
+  <script src="js/heroAnim.js?v=1.3.0"></script>
+  <script src="js/storyArt.js?v=1.3.0"></script>
+  <script src="js/classroom.js?v=1.3.0"></script>
+  <script src="js/games.js?v=1.3.0"></script>
+  <script src="js/app.js?v=1.3.0"></script>
   <script>
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       window.addEventListener('load', () => {

@@ -21,7 +21,7 @@ window.SorakBilling = (() => {
       period: '/ bulan',
       dailyNote: 'Fleksibel, ditagih per 30 hari · Batalkan kapan saja',
       days: 30,
-      mayarUrl: 'https://sorakin.myr.id/pl/sorakin-silver-personal'
+      mayarUrl: 'https://sorakin.myr.id/pl/sorakin-silver-personal/'
     },
     semester: {
       id: 'semester',
@@ -33,7 +33,7 @@ window.SorakBilling = (() => {
       period: '/ 6 bulan',
       dailyNote: 'Setara Rp 9.999/bulan untuk 1 semester penuh',
       days: 180,
-      mayarUrl: 'https://sorakin.myr.id/pl/sorakin-gold-1-semester'
+      mayarUrl: 'https://sorakin.myr.id/pl/sorakin-gold-1-semester/'
     },
     school: {
       id: 'school',
@@ -45,7 +45,7 @@ window.SorakBilling = (() => {
       period: '/ 6 bulan',
       dailyNote: 'Untuk 30 akun guru + Kuitansi SPJ Sekolah resmi',
       days: 180,
-      mayarUrl: 'https://sorakin.myr.id/pl/sorakin-diamond-ruang-guru'
+      mayarUrl: 'https://sorakin.myr.id/pl/sorakin-diamond-ruang-guru/'
     }
   };
 
