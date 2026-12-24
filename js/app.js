@@ -674,6 +674,7 @@ function switchTab(tabName) {
   if (tabName === 'kelas') renderKelasView();
   if (tabName === 'arsip') renderArsipView();
   if (tabName === 'akun') renderAkunView();
+  if (typeof SorakAnalytics !== 'undefined') SorakAnalytics.trackViewContent(`tab-${tabName}`);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -839,6 +840,9 @@ function renderBuatView() {
           <button type="button" onclick="shuffleActivePackQuestions()" class="px-2.5 py-1.5 rounded-lg bg-[#FAF7F2] hover:bg-[#EFF6FF] border border-[#E7E1D6] text-[10.5px] font-extrabold text-slate-700 cursor-pointer">🔀 Acak Urutan</button>
           <button type="button" onclick="togglePreviewAnswers()" class="px-2.5 py-1.5 rounded-lg bg-[#FAF7F2] hover:bg-[#EFF6FF] border border-[#E7E1D6] text-[10.5px] font-extrabold text-slate-700 cursor-pointer">
             ${SorakApp.hidePreviewKeys ? '👁 Tampilkan Kunci' : '🙈 Sembunyikan Kunci'}
+          </button>
+          <button type="button" onclick="shareSorakinToWhatsApp('quiz-preview')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[10.5px] font-extrabold text-emerald-800 cursor-pointer">
+            Bagikan ke Grup WA ↗
           </button>
         </div>
       </div>
@@ -1225,6 +1229,15 @@ async function handleGenerateNow(e) {
   SorakApp.hasGeneratedInSession = true;
   SorakBilling.trackUsage('packsCreated', 1);
   SorakBilling.trackUsage('questionsGenerated', qs.length);
+  if (typeof SorakAnalytics !== 'undefined') {
+    SorakAnalytics.trackGenerateSoal({
+      jenjang: SorakApp.selectedJenjang,
+      mapel,
+      topik: finalTopik,
+      count: qs.length,
+      source: sourceLabel
+    });
+  }
 
   SorakSound.bell();
   if (typeof SorakFX !== 'undefined') {
@@ -1358,7 +1371,35 @@ function enterCinemaRoom() {
   if (bar) bar.classList.remove('hidden');
   closeCinemaPopovers();
   syncCinemaHeader();
+  if (typeof SorakAnalytics !== 'undefined') {
+    const pack = SorakApp.activePack || {};
+    SorakAnalytics.trackLaunchArena({
+      mode: SorakApp.kelasMechanism === 'hp' ? SorakApp.hpGameMode : SorakApp.classroomMode,
+      mechanism: SorakApp.kelasMechanism || 'layar',
+      jenjang: pack.jenjang || '',
+      mapel: pack.mapel || ''
+    });
+  }
   if (typeof window.scrollTo === 'function') window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function shareSorakinToWhatsApp(surface = 'preview') {
+  SorakSound.tap();
+  const pack = SorakApp.activePack || null;
+  if (typeof SorakAnalytics !== 'undefined') {
+    SorakAnalytics.trackShareWhatsApp({
+      surface,
+      topik: pack?.topik || '',
+      mapel: pack?.mapel || '',
+      jenjang: pack?.jenjang || ''
+    });
+    const waUrl = SorakAnalytics.buildWhatsAppShareUrl(pack, surface);
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+  } else {
+    const fallbackUrl = 'https://wa.me/?text=' + encodeURIComponent('Coba SorakIN. (buat soal Kurikulum Merdeka, cetak PDF tanpa kunci, & 9 gim proyektor kelas): https://sorakin-2xu.pages.dev/?utm_source=whatsapp_guru&utm_medium=referral');
+    window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
+  }
+  showToast('Membuka WhatsApp untuk berbagi ke rekan guru!');
 }
 
 function exitCinemaRoom(silent = false) {
@@ -2681,6 +2722,9 @@ function saveFullProfileModal() {
   const payload = { teacherName: name, schoolName: school, city, jenjangUtama, whatsapp, email, optInWA, optInEmail };
   if (pendingProfileAvatar !== undefined) payload.avatar = pendingProfileAvatar;
   const updated = SorakBilling.updateProfile(payload);
+  if (typeof SorakAnalytics !== 'undefined' && (whatsapp || email)) {
+    SorakAnalytics.trackLead({ channel: 'profile_crm', planId: updated.planId || 'free', planName: 'Teacher Profile CRM' });
+  }
   closeProfileModal();
   SorakSound.bell();
   const comp = SorakBilling.getProfileCompleteness(updated);
@@ -2981,7 +3025,7 @@ function setPaywallShellSize(compact = false) {
   shell.classList.toggle('max-w-[960px]', !compact);
 }
 
-function openPaywallSheet() {
+function openPaywallSheet(trigger = 'general') {
   SorakSound.tap();
   const sheet = document.getElementById('paywallModal');
   setPaywallShellSize(false);
@@ -2994,6 +3038,15 @@ function openPaywallSheet() {
   selectPlanCard(SorakApp.selectedPlan);
   sheet.classList.remove('hidden');
   sheet.classList.add('flex');
+  if (typeof SorakAnalytics !== 'undefined') {
+    const plan = SorakBilling.PLANS[SorakApp.selectedPlan] || SorakBilling.PLANS.semester;
+    SorakAnalytics.trackInitiateCheckout({
+      planId: plan.id,
+      planName: plan.name,
+      value: plan.price,
+      trigger: typeof trigger === 'string' ? trigger : 'general'
+    });
+  }
 }
 
 function closePaywallSheet() {
@@ -3056,6 +3109,19 @@ function goToQrisCheckout() {
   if (earlyBtn) {
     earlyBtn.href = buildEarlyAccessMailto(plan, acc);
   }
+  const waFeedback = document.getElementById('earlyAccessLeadFeedback');
+  if (waFeedback) {
+    waFeedback.classList.add('hidden');
+    waFeedback.innerHTML = '';
+  }
+  const waBtn = document.getElementById('earlyAccessWhatsappBtn');
+  if (waBtn) {
+    const waSupport = SorakBilling.getWhatsappSupport ? SorakBilling.getWhatsappSupport() : '';
+    waBtn.disabled = false;
+    waBtn.textContent = waSupport
+      ? 'Aktivasi Pro via WhatsApp (Respon Cepat) ↗'
+      : 'Aktivasi Pro via WhatsApp (Kirim Nomor WA Saya) →';
+  }
   if (liveLink) {
     liveLink.href = SorakBilling.getCheckoutUrl ? SorakBilling.getCheckoutUrl(plan.id, acc) : plan.mayarUrl;
     liveLink.classList.toggle('hidden', liveReady);
@@ -3093,6 +3159,7 @@ async function submitRestoreLicense() {
   if (res.ok && res.acc) {
     SorakSound.win();
     SorakClassroom.confettiBurst();
+    if (typeof SorakAnalytics !== 'undefined') SorakAnalytics.trackPurchaseOnce(res.acc);
     updateHeaderStatus();
     if (msg) msg.textContent = '';
     const receipt = document.getElementById('successReceiptInfo');
@@ -3122,16 +3189,142 @@ function buildEarlyAccessMailto(plan, info = {}) {
   return `mailto:fariedprtm@gmail.com?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
 }
 
-function handleEarlyAccessClick(anchorEl) {
-  SorakSound.tap();
-  const plan = SorakBilling.PLANS[SorakApp.selectedPlan];
-  const info = {
+function readCheckoutFormInfo() {
+  return {
     teacherName: (document.getElementById('checkoutTeacherName')?.value || '').trim(),
     schoolName: (document.getElementById('checkoutSchoolName')?.value || '').trim(),
     whatsapp: (document.getElementById('checkoutWhatsapp')?.value || '').trim(),
     email: (document.getElementById('checkoutEmail')?.value || '').trim()
   };
+}
+
+function buildEarlyAccessWhatsappUrl(plan, info = {}, supportIntl = '') {
+  const cleanNum = String(supportIntl || '').replace(/\D/g, '');
+  const attr = typeof SorakAnalytics !== 'undefined' ? SorakAnalytics.getAttribution() : {};
+  const lines = [
+    'Halo Tim SorakIN., saya ingin Aktivasi Pro via WhatsApp (sementara verifikasi QRIS Mayar.id diproses):',
+    '',
+    `- Paket: ${plan?.name || 'SorakIN Pro'} (${plan?.priceFmt || ''})`,
+    `- Nama Guru: ${info.teacherName || '-'}`,
+    `- Sekolah: ${info.schoolName || '-'}`,
+    `- Email Aktif: ${info.email || '-'}`,
+    `- WhatsApp: ${info.whatsapp || '-'}`
+  ];
+  if (attr.utm_source && attr.utm_source !== 'direct') {
+    lines.push(`- Sumber: ${attr.utm_source}${attr.utm_campaign ? ' / ' + attr.utm_campaign : ''}`);
+  }
+  lines.push('', 'Mohon dibantu aktivasi Pro / Akses Awal 14 Hari ya. Terima kasih!');
+  return `https://wa.me/${cleanNum}?text=${encodeURIComponent(lines.join('\n'))}`;
+}
+
+async function sendEarlyAccessLead(plan, info, channel) {
+  if (typeof window === 'undefined' || !window.fetch || window.location?.protocol === 'file:') {
+    return { ok: true, leadId: 'LOCAL', persisted: false };
+  }
+  try {
+    const utm = typeof SorakAnalytics !== 'undefined' ? SorakAnalytics.getAttribution() : {};
+    const res = await window.fetch('/api/early-access', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        planId: plan?.id || 'semester',
+        teacherName: info.teacherName,
+        schoolName: info.schoolName,
+        email: info.email,
+        whatsapp: info.whatsapp,
+        channel,
+        utm
+      })
+    });
+    return await res.json();
+  } catch {
+    return { ok: false, error: 'Jaringan sedang sibuk.' };
+  }
+}
+
+async function handleEarlyAccessWhatsappClick(btnEl) {
+  SorakSound.tap();
+  const plan = SorakBilling.PLANS[SorakApp.selectedPlan] || SorakBilling.PLANS.semester;
+  const info = readCheckoutFormInfo();
+  const feedback = document.getElementById('earlyAccessLeadFeedback');
+  const waSupport = SorakBilling.getWhatsappSupport ? SorakBilling.getWhatsappSupport() : '';
+
+  if (info.whatsapp && !SorakBilling.isValidWA(info.whatsapp)) {
+    const waInp = document.getElementById('checkoutWhatsapp');
+    if (waInp) waInp.focus();
+    showToast('Format nomor WhatsApp kurang pas — contoh: 0812-3456-7890');
+    return;
+  }
+  if (!waSupport && !info.whatsapp && !info.email) {
+    const waInp = document.getElementById('checkoutWhatsapp');
+    if (waInp) waInp.focus();
+    showToast('Isi nomor WhatsApp Anda di kolom atas dulu agar tim kami bisa langsung menghubungi!');
+    return;
+  }
+
   SorakBilling.updateProfile(info);
+  if (typeof SorakAnalytics !== 'undefined') {
+    SorakAnalytics.trackLead({
+      channel: waSupport ? 'whatsapp_direct' : 'whatsapp_callback',
+      planId: plan.id,
+      planName: plan.name,
+      value: plan.price
+    });
+  }
+
+  if (waSupport) {
+    if (info.whatsapp || info.email) sendEarlyAccessLead(plan, info, 'whatsapp_direct');
+    const url = buildEarlyAccessWhatsappUrl(plan, info, waSupport);
+    window.open(url, '_blank', 'noopener,noreferrer');
+    if (feedback) {
+      feedback.classList.remove('hidden');
+      feedback.innerHTML = 'WhatsApp resmi SorakIN. terbuka di tab baru. Kirim pesan yang sudah terisi otomatis agar akses Pro Anda langsung kami aktifkan.';
+    }
+    return;
+  }
+
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.textContent = 'Mengirim permintaan aktivasi...';
+  }
+  const res = await sendEarlyAccessLead(plan, info, 'whatsapp_callback');
+  if (btnEl) {
+    btnEl.disabled = false;
+    btnEl.textContent = 'Permintaan Terkirim ✓ (Kirim Ulang)';
+  }
+  if (feedback) {
+    feedback.classList.remove('hidden');
+    if (res && res.ok) {
+      const targetContact = info.whatsapp || info.email;
+      feedback.innerHTML = `Permintaan tercatat (<b>${res.leadId || 'Tersimpan'}</b>)! Tim SorakIN. akan menghubungi <b>${targetContact}</b> untuk aktivasi Pro / Akses Awal 14 Hari. Ingin langsung terhubung sekarang? Klik <b>Chat Messenger ↗</b> di bawah.`;
+      showToast('Permintaan aktivasi via WhatsApp berhasil dicatat ✓');
+    } else {
+      feedback.innerHTML = `${res?.error || 'Koneksi sibuk.'} Bapak/Ibu bisa langsung klik <b>Chat Messenger ↗</b> atau <b>Kirim via Email ↗</b> di bawah.`;
+    }
+  }
+}
+
+function handleEarlyAccessChannelClick(channel) {
+  SorakSound.tap();
+  const plan = SorakBilling.PLANS[SorakApp.selectedPlan] || SorakBilling.PLANS.semester;
+  const info = readCheckoutFormInfo();
+  SorakBilling.updateProfile(info);
+  if (info.whatsapp || info.email) sendEarlyAccessLead(plan, info, channel);
+  if (typeof SorakAnalytics !== 'undefined') {
+    SorakAnalytics.trackLead({ channel, planId: plan.id, planName: plan.name, value: plan.price });
+  }
+  return true;
+}
+
+function handleEarlyAccessClick(anchorEl) {
+  SorakSound.tap();
+  const plan = SorakBilling.PLANS[SorakApp.selectedPlan] || SorakBilling.PLANS.semester;
+  const info = readCheckoutFormInfo();
+  SorakBilling.updateProfile(info);
+  if (info.whatsapp || info.email) sendEarlyAccessLead(plan, info, 'email');
+  if (typeof SorakAnalytics !== 'undefined') {
+    SorakAnalytics.trackLead({ channel: 'email', planId: plan.id, planName: plan.name, value: plan.price });
+  }
   if (anchorEl && anchorEl.setAttribute) {
     anchorEl.setAttribute('href', buildEarlyAccessMailto(plan, info));
   }
@@ -3181,6 +3374,7 @@ async function verifyMayarPaymentNow() {
   if (res.ok && res.acc) {
     SorakSound.win();
     SorakClassroom.confettiBurst();
+    if (typeof SorakAnalytics !== 'undefined') SorakAnalytics.trackPurchaseOnce(res.acc);
     updateHeaderStatus();
     document.getElementById('successReceiptInfo').textContent = `${res.acc.planName} aktif otomatis untuk ${res.acc.teacherName} (${res.acc.schoolName}) · Kuitansi: ${res.acc.invoiceNo}${res.acc.licenseCode ? ' · Kode: ' + res.acc.licenseCode : ''}`;
     document.getElementById('paywallStepQRIS').classList.add('hidden');
@@ -3316,6 +3510,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (actCode || (payStatus && /success|paid|lunas/i.test(payStatus) && (retEmail || retWa))) {
       const vr = await SorakBilling.verifyRemoteLicense({ code: actCode || '', email: retEmail || '', whatsapp: retWa || '' });
       if (vr.ok && vr.acc) {
+        if (typeof SorakAnalytics !== 'undefined') SorakAnalytics.trackPurchaseOnce(vr.acc);
         updateHeaderStatus();
         if (SorakApp.tab === 'buat') renderBuatView();
         else if (SorakApp.tab === 'akun') renderAkunView();

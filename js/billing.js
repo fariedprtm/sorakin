@@ -254,6 +254,8 @@ window.SorakBilling = (() => {
     livePaymentReady: false,
     kycPending: false,
     webhookReady: false,
+    whatsappSupport: '',
+    metaPixelId: '',
     links: { monthly: '', semester: '', school: '' }
   };
 
@@ -270,6 +272,14 @@ window.SorakBilling = (() => {
     return Boolean(billingRuntime.kycPending);
   }
 
+  function getWhatsappSupport() {
+    return billingRuntime.whatsappSupport || '';
+  }
+
+  function getMetaPixelId() {
+    return billingRuntime.metaPixelId || '';
+  }
+
   async function fetchBillingConfig() {
     try {
       if (typeof window === 'undefined' || !window.fetch || window.location?.protocol === 'file:') {
@@ -281,6 +291,11 @@ window.SorakBilling = (() => {
       billingRuntime.loaded = true;
       billingRuntime.webhookReady = Boolean(data.webhookReady);
       billingRuntime.kycPending = Boolean(data.kycPending);
+      billingRuntime.whatsappSupport = String(data.whatsappSupport || '').replace(/\D/g, '');
+      billingRuntime.metaPixelId = String(data.metaPixelId || '').replace(/\D/g, '');
+      if (billingRuntime.metaPixelId && typeof window.SorakAnalytics !== 'undefined' && window.SorakAnalytics.initPixel) {
+        window.SorakAnalytics.initPixel(billingRuntime.metaPixelId);
+      }
       if (data.links) {
         if (isRealMayarLink(data.links.monthly)) {
           PLANS.monthly.mayarUrl = data.links.monthly;
@@ -795,7 +810,7 @@ window.SorakBilling = (() => {
   return {
     PLANS, GAME_TIERS, FREE_MAX_QUESTIONS, PRO_MAX_QUESTIONS, FREE_MAX_PACKS, MILESTONE_TARGETS,
     getAccount, isPro, getTierLevel, getTierMeta, getEntitlements, canAccessGame, getAgePersona,
-    activatePlan, applyVerifiedLicense, verifyRemoteLicense, fetchBillingConfig, isLivePaymentReady, isMayarKycPending, getCheckoutUrl,
+    activatePlan, applyVerifiedLicense, verifyRemoteLicense, fetchBillingConfig, isLivePaymentReady, isMayarKycPending, getWhatsappSupport, getMetaPixelId, getCheckoutUrl,
     updateProfile, clearProfileAvatar,
     cancelAutoRenew, reactivateAutoRenew, cancelImmediately,
     evaluateMilestones, ensureCertNo, claimMilestoneTrial7, claimMilestoneBonus14, toggleGoldVfx,

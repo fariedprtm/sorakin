@@ -3066,6 +3066,14 @@ window.SorakClassroom = (() => {
 
   function openPrintableExam(pack) {
     if (!SorakBilling.isPro()) { openPaywallSheet('print-pdf'); return; }
+    if (typeof SorakAnalytics !== 'undefined') {
+      SorakAnalytics.trackPrintPdf({
+        mode: 'open_preview',
+        questionCount: pack?.questions?.length || 0,
+        jenjang: pack?.jenjang || '',
+        mapel: pack?.mapel || ''
+      });
+    }
     printExamState = {
       pack,
       mode: 'student', // 'student' (Tanpa Kunci — aman dibagikan ke murid!) | 'teacher' (Soal + Kunci) | 'keys' (Kunci & Pembahasan Saja)
@@ -3171,10 +3179,13 @@ window.SorakClassroom = (() => {
                   Urutan Asli ↺
                 </button>
               ` : ''}
+              <button type="button" onclick="if (typeof shareSorakinToWhatsApp === 'function') shareSorakinToWhatsApp('print-pdf')" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-extrabold text-xs cursor-pointer">
+                Bagikan WA ↗
+              </button>
               <button type="button" onclick="SorakClassroom.downloadExamWord()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs cursor-pointer">
                 Unduh Word (.doc)
               </button>
-              <button type="button" onclick="window.print()" class="btn-tactile px-5 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#1E3A8A] text-white font-extrabold text-xs cursor-pointer">
+              <button type="button" onclick="if (typeof SorakAnalytics !== 'undefined') SorakAnalytics.trackPrintPdf({ mode: '${mode}', questionCount: ${questions.length}, jenjang: '${String(pack.jenjang || '').replace(/'/g, '')}', mapel: '${String(pack.mapel || '').replace(/'/g, '')}' }); window.print()" class="btn-tactile px-5 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#1E3A8A] text-white font-extrabold text-xs cursor-pointer">
                 Cetak / Simpan PDF (${mode === 'keys' ? 'Kunci' : questions.length + ' Soal'})
               </button>
             </div>

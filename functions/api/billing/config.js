@@ -6,6 +6,19 @@ function cleanMayarUrl(raw) {
   return s;
 }
 
+function cleanWhatsappIntl(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (!digits || digits.length < 9 || digits.length > 16) return '';
+  if (digits.startsWith('0')) return '62' + digits.slice(1);
+  if (digits.startsWith('8')) return '62' + digits;
+  return digits;
+}
+
+function cleanPixelId(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  return digits.length >= 10 && digits.length <= 20 ? digits : '';
+}
+
 async function detectMayarKycPending(probeUrl) {
   if (!probeUrl) return false;
   try {
@@ -57,6 +70,8 @@ export async function onRequestGet(context) {
     livePaymentReady,
     kycPending,
     webhookReady: Boolean(env.MAYAR_WEBHOOK_TOKEN && env.LICENSES_KV),
+    whatsappSupport: cleanWhatsappIntl(env.SORAKIN_WHATSAPP),
+    metaPixelId: cleanPixelId(env.META_PIXEL_ID),
     links
   });
 }
