@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /api/
 
 Sitemap: https://sorakin-2xu.pages.dev/sitemap.xml
