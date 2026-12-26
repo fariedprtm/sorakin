@@ -26,6 +26,9 @@ Activate this skill for **every** marketing or creative deliverable:
 
 ## Core Operating Law
 
+0. **Mandatory Step 0 — Daily Cultural & Internet Momentum Radar (BEFORE Round 1):**
+   Never draft in a vacuum. Always inspect today's live date, Indonesian school calendar, holidays/festivals (Natal & Libur Nataru, Tahun Baru, Hari Pertama Semester Genap, Ramadan/Lebaran, UTS/UAS, Hari Guru), and live TikTok/Threads/FB culture first. Deliberately ride today's wave across **Hook/Context**, **Audio/Music mood** (e.g., Xmas sleigh-bell holiday groove during Natal/Nataru), **Visual Art Style & Nuance** (e.g., festive crimson–pine–gold, soft snow bokeh, gift-tag framing), and **Universal Indonesian Teacher Relevance**. Any draft that ignores an active major holiday or cultural wave gets penalized by the Retention Director & Bernays Copy Chief!
+
 1. **Hard Minimum: 5 Full Reiteration Rounds (`MIN_ROUNDS = 5`, `MAX_ROUNDS = 8`).**
    Even if Round 2 or Round 3 looks solid, **do not stop**. Each round enforces
    a *different* radical transformation — never superficial synonym swaps:
